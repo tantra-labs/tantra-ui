@@ -12,6 +12,7 @@ name = "tantra_ui_api_wasm"
 
 [dependencies]
 tantra-core.workspace = true
+tantra-market-finance.workspace = true
 tantra-ui-core.workspace = true
 # Deterministic single-user paper exchange (plan 0008 D1): the in-browser
 # session wraps this owned, zero-I/O, Decimal-only matching engine. WASM-safe.

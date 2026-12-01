@@ -26,6 +26,8 @@ tantra-core = { path = "../tantra-core" }
 # Paper exchange matching engine (plan 0008 D1): deterministic, zero-I/O,
 # WASM-portable single-user venue; enables the CSR in-browser paper session.
 tantra-exec-paper = { path = "../tantra-exec/crates/tantra-exec-paper" }
+# Canonical Indian fee schedule (FeeSchedulePort impl), WASM-clean (plan 0012 / gap 0012).
+tantra-market-finance = { path = "../tantra-market/crates/tantra-market-finance" }
 # Facade of this workspace (repo-named convention, root plan 0003 Phase 4).
 tantra-ui = { path = "crates/tantra-ui" }
 # Agent-chat wiring (from upstream) kept for CLI/TUI integration with the

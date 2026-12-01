@@ -67,4 +67,29 @@ impl Bindings {
     ) -> tantra_core::types::Money {
         crate::margin::margin_required(instrument, price, quantity, leverage)
     }
+
+    /// Round-trip (entry + exit) fees under the canonical India fee schedule.
+    pub fn round_trip_fees(
+        &self,
+        entry: &tantra_core::FeeEstimateRequest,
+        exit_price: tantra_core::Price,
+    ) -> ApiResult<tantra_core::FeeBreakdown> {
+        crate::costs::round_trip_fees(entry, exit_price)
+    }
+
+    /// Single-order fees under the canonical India fee schedule.
+    pub fn order_fees(
+        &self,
+        req: &tantra_core::FeeEstimateRequest,
+    ) -> ApiResult<tantra_core::FeeBreakdown> {
+        crate::costs::order_fees(req)
+    }
+
+    /// Canonical position sizing (`tantra_core::calculate_position_size`).
+    pub fn position_size(
+        &self,
+        req: &tantra_core::PositionSizingRequest,
+    ) -> ApiResult<tantra_core::PositionSizingResult> {
+        crate::costs::position_size(req)
+    }
 }

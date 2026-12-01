@@ -1,9 +1,14 @@
 use chrono::Utc;
 use rust_decimal::Decimal;
+use tantra_core::{
+    Exchange, FeeEstimateRequest, FeeProduct, FeeSchedulePort, InstrumentId, InstrumentKind,
+    OrderSide, Price, Quantity,
+};
+use tantra_market_finance::india::costs::IndiaFeeSchedule;
 use tantra_ui_core::strategy::{
     StrategyBridge, StrategyDescriptor, StrategyParameterSpec, StrategySourceKind, TradeBias,
     calculate_deflated_sharpe, calculate_max_drawdown, calculate_risk_sizing, calculate_sharpe,
-    calculate_statutory_charges,
+    calculate_trade_charges,
 };
 
 #[test]
@@ -38,7 +43,14 @@ fn test_risk_sizing_calculation() {
     let entry = Decimal::new(24000, 0);
     let stop_loss = Decimal::new(23800, 0); // ₹200 risk per share
 
-    let sizing = calculate_risk_sizing(capital, risk_pct, entry, stop_loss);
+    let sizing = calculate_risk_sizing(
+        &InstrumentId::try_new(Exchange::Nse, "NIFTY50").unwrap(),
+        capital,
+        risk_pct,
+        entry,
+        stop_loss,
+    )
+    .unwrap();
 
     assert_eq!(sizing.risk_amount, Decimal::new(10000, 0));
     assert_eq!(sizing.quantity, 50); // 10000 / 200 = 50
@@ -47,20 +59,58 @@ fn test_risk_sizing_calculation() {
 }
 
 #[test]
-fn test_statutory_charges_calculation() {
-    let notional = Decimal::new(1000000, 0); // ₹10,00,000 notional
-    let target_profit = Decimal::new(20000, 0);
-    let target_loss = Decimal::new(10000, 0);
+fn test_trade_charges_delegate_to_fee_schedule() {
+    let schedule = IndiaFeeSchedule::discount_broker_2026();
+    let req = FeeEstimateRequest {
+        instrument: InstrumentId::try_new(Exchange::Nse, "RELIANCE").unwrap(),
+        instrument_kind: InstrumentKind::Equity,
+        side: OrderSide::Buy,
+        price: Price::try_new(Decimal::new(2500, 0)).unwrap(),
+        quantity: Quantity::try_new(Decimal::new(100, 0)).unwrap(),
+        product: FeeProduct::Delivery,
+    };
+    let exit = Decimal::new(2600, 0);
+    let charges = calculate_trade_charges(
+        &schedule,
+        &req,
+        exit,
+        Decimal::new(10000, 0),
+        Decimal::new(5000, 0),
+    )
+    .unwrap();
 
-    let charges = calculate_statutory_charges(notional, true, target_profit, target_loss);
+    let fb = schedule
+        .estimate_round_trip_fees(&req, Price::try_new(exit).unwrap())
+        .unwrap();
+    let expected = fb.brokerage.amount()
+        + fb.stt.amount()
+        + fb.exchange_charges.amount()
+        + fb.gst.amount()
+        + fb.stamp_duty.amount()
+        + fb.sebi_charges.amount();
+    assert_eq!(charges.total_charges, expected);
+    assert!(charges.stt > Decimal::ZERO);
+    assert!(charges.net_risk_reward_ratio < Decimal::new(2, 0));
+}
 
-    assert_eq!(charges.stt, Decimal::new(1000, 0)); // 0.1% on delivery
-    assert!(charges.exchange_turnover > Decimal::ZERO);
-    assert!(charges.sebi_charges > Decimal::ZERO);
-    assert!(charges.stamp_duty > Decimal::ZERO);
-    assert!(charges.gst > Decimal::ZERO);
-    assert!(charges.total_charges > Decimal::new(1000, 0));
-    assert!(charges.net_risk_reward_ratio < Decimal::new(2, 0)); // Adjusted downward from 2.0 due to friction
+#[test]
+fn test_generate_trade_suggestion_uses_canonical_fees() {
+    let name = StrategyBridge::discover_strategies()
+        .first()
+        .map(|d| d.id.clone())
+        .unwrap();
+    let s = StrategyBridge::generate_trade_suggestion(
+        &name,
+        "NSE:RELIANCE",
+        Decimal::new(1_000_000, 0),
+        Decimal::new(1, 0),
+    )
+    .unwrap();
+    let c = &s.statutory_charges;
+    assert_eq!(
+        c.total_charges,
+        c.brokerage + c.stt + c.exchange_turnover + c.sebi_charges + c.stamp_duty + c.gst
+    );
 }
 
 #[test]

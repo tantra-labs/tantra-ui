@@ -15,6 +15,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub use tantra_core::analytics::ValidationBlock;
+use tantra_core::{
+    Exchange, FeeEstimateRequest, FeeProduct, FeeSchedulePort, InstrumentId, InstrumentKind, Money,
+    OrderSide, PositionSide, PositionSizingRequest, Price, Quantity, RiskBudget, SizingMethod,
+    calculate_position_size,
+};
+use tantra_market_finance::india::costs::IndiaFeeSchedule;
 
 /// Origin source of a strategy definition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -279,6 +285,8 @@ pub struct RiskSizing {
 /// Indian statutory transaction fees and tax breakdown.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StatutoryCharges {
+    /// Broker brokerage for the round trip.
+    pub brokerage: Decimal,
     /// Securities Transaction Tax (STT).
     pub stt: Decimal,
     /// Exchange turnover fees.
@@ -320,70 +328,89 @@ pub struct TradeSuggestion {
 // Mathematical Calculation Helpers
 // ---------------------------------------------------------------------------
 
+/// Resolves a UI symbol (`"NSE:RELIANCE"` or bare `"RELIANCE"`, NSE default)
+/// to a canonical [`InstrumentId`].
+fn instrument_for_symbol(symbol: &str) -> Result<InstrumentId, String> {
+    let (exchange, ticker) = match symbol.split_once(':') {
+        Some((ex, sym)) => (ex.parse::<Exchange>().map_err(|e| e.to_string())?, sym),
+        None => (Exchange::Nse, symbol),
+    };
+    InstrumentId::try_new(exchange, ticker).map_err(|e| e.to_string())
+}
+
 /// Computes risk-budgeted position sizing.
+///
+/// Delegates to `tantra_core::calculate_position_size` (single sizing source,
+/// tantra-ui gap 0012). `risk_pct` is a percent (1.0 = 1%), clamped to
+/// `[0.1, 10]` as a UI policy.
 pub fn calculate_risk_sizing(
+    instrument: &InstrumentId,
     capital: Decimal,
     risk_pct: Decimal,
     entry: Decimal,
     stop_loss: Decimal,
-) -> RiskSizing {
+) -> Result<RiskSizing, String> {
+    let hundred = Decimal::new(100, 0);
     let risk_pct_clamped = risk_pct.max(Decimal::new(1, 1)).min(Decimal::new(10, 0));
-    let risk_amount = capital * (risk_pct_clamped / Decimal::new(100, 0));
-    let per_unit_risk = (entry - stop_loss).abs();
+    let fraction = risk_pct_clamped / hundred;
 
-    let quantity = if per_unit_risk > Decimal::ZERO {
-        let raw_qty = (risk_amount / per_unit_risk).floor();
-        raw_qty.to_u64().unwrap_or(0).max(1)
+    let equity = Money::inr(capital);
+    let min_lot = Quantity::try_new(Decimal::ONE).map_err(|e| e.to_string())?;
+    let side = if entry >= stop_loss {
+        PositionSide::Long
     } else {
-        1
+        PositionSide::Short
     };
+    let request = PositionSizingRequest::new(
+        instrument.clone(),
+        side,
+        Price::try_new(entry).map_err(|e| e.to_string())?,
+        equity,
+        RiskBudget::new(equity, fraction, min_lot),
+        SizingMethod::FixedFractional { risk_pct: fraction },
+    )
+    .with_stop_loss(Price::try_new(stop_loss).map_err(|e| e.to_string())?);
+    let result = calculate_position_size(&request).map_err(|e| e.to_string())?;
 
-    let notional_value = Decimal::from(quantity) * entry;
+    let quantity = result.quantity.value().to_u64().unwrap_or(0);
+    let notional_value = result.allocated_notional.amount().round_dp(2);
     let margin_utilization_pct = if capital > Decimal::ZERO {
-        ((notional_value / capital) * Decimal::new(100, 0)).round_dp(2)
+        ((notional_value / capital) * hundred).round_dp(2)
     } else {
         Decimal::ZERO
     };
 
-    RiskSizing {
+    Ok(RiskSizing {
         account_capital: capital,
         risk_pct: risk_pct_clamped,
-        risk_amount: risk_amount.round_dp(2),
+        risk_amount: (capital * fraction).round_dp(2),
         quantity,
-        notional_value: notional_value.round_dp(2),
+        notional_value,
         margin_utilization_pct,
-    }
+    })
 }
 
-/// Calculates standard Indian statutory transaction fees and taxes.
-pub fn calculate_statutory_charges(
-    notional: Decimal,
-    is_delivery: bool,
+/// Round-trip trade charges from the canonical fee schedule plus the
+/// friction-adjusted risk-reward ratio (tantra-ui gap 0012).
+pub fn calculate_trade_charges(
+    fees: &dyn FeeSchedulePort,
+    entry: &FeeEstimateRequest,
+    exit_price: Decimal,
     target_profit: Decimal,
     target_loss: Decimal,
-) -> StatutoryCharges {
-    // STT: 0.1% on delivery turnover (0.001); 0.025% on intraday sell side (0.00025)
-    let stt = if is_delivery {
-        (notional * Decimal::new(1, 3)).round_dp(2)
-    } else {
-        (notional * Decimal::new(25, 5)).round_dp(2)
-    };
+) -> Result<StatutoryCharges, String> {
+    let exit = Price::try_new(exit_price).map_err(|e| e.to_string())?;
+    let fb = fees
+        .estimate_round_trip_fees(entry, exit)
+        .map_err(|e| e.to_string())?;
+    let brokerage = fb.brokerage.amount();
+    let stt = fb.stt.amount();
+    let exchange_turnover = fb.exchange_charges.amount();
+    let sebi_charges = fb.sebi_charges.amount();
+    let stamp_duty = fb.stamp_duty.amount();
+    let gst = fb.gst.amount();
+    let total_charges = brokerage + stt + exchange_turnover + sebi_charges + stamp_duty + gst;
 
-    // NSE Exchange Turnover: 0.00325% = 0.0000325
-    let exchange_turnover = (notional * Decimal::new(325, 7)).round_dp(2);
-
-    // SEBI Charges: ₹10 per crore = 0.000001
-    let sebi_charges = (notional * Decimal::new(1, 6)).round_dp(2);
-
-    // Stamp Duty: 0.015% on buy side = 0.00015
-    let stamp_duty = (notional * Decimal::new(15, 5)).round_dp(2);
-
-    // GST: 18% on (Exchange + SEBI charges) = 0.18
-    let gst = ((exchange_turnover + sebi_charges) * Decimal::new(18, 2)).round_dp(2);
-
-    let total_charges = stt + exchange_turnover + sebi_charges + stamp_duty + gst;
-
-    // Friction-adjusted net risk-reward ratio
     let net_profit = target_profit - total_charges;
     let net_loss = target_loss + total_charges;
     let net_risk_reward_ratio = if net_loss > Decimal::ZERO {
@@ -392,7 +419,8 @@ pub fn calculate_statutory_charges(
         Decimal::new(2, 0)
     };
 
-    StatutoryCharges {
+    Ok(StatutoryCharges {
+        brokerage,
         stt,
         exchange_turnover,
         sebi_charges,
@@ -400,6 +428,20 @@ pub fn calculate_statutory_charges(
         gst,
         total_charges,
         net_risk_reward_ratio,
+    })
+}
+
+/// Zero-quantity sizing incurs no charges; the nominal ratio is the signal's 2.0.
+fn no_charges() -> StatutoryCharges {
+    StatutoryCharges {
+        brokerage: Decimal::ZERO,
+        stt: Decimal::ZERO,
+        exchange_turnover: Decimal::ZERO,
+        sebi_charges: Decimal::ZERO,
+        stamp_duty: Decimal::ZERO,
+        gst: Decimal::ZERO,
+        total_charges: Decimal::ZERO,
+        net_risk_reward_ratio: Decimal::new(2, 0),
     }
 }
 
@@ -1099,17 +1141,32 @@ impl StrategyBridge {
             reason,
         };
 
-        let sizing = calculate_risk_sizing(capital, risk_pct, entry_price, stop_loss);
+        let instrument = instrument_for_symbol(symbol)?;
+        let sizing = calculate_risk_sizing(&instrument, capital, risk_pct, entry_price, stop_loss)?;
 
         let target_profit = (target_1 - entry_price) * Decimal::from(sizing.quantity);
         let target_loss = (entry_price - stop_loss) * Decimal::from(sizing.quantity);
 
-        let statutory_charges = calculate_statutory_charges(
-            sizing.notional_value,
-            true, // Delivery holding
-            target_profit,
-            target_loss,
-        );
+        let statutory_charges = if sizing.quantity == 0 {
+            no_charges()
+        } else {
+            let req = FeeEstimateRequest {
+                instrument,
+                instrument_kind: InstrumentKind::Equity,
+                side: OrderSide::Buy,
+                price: Price::try_new(entry_price).map_err(|e| e.to_string())?,
+                quantity: Quantity::try_new(Decimal::from(sizing.quantity))
+                    .map_err(|e| e.to_string())?,
+                product: FeeProduct::Delivery,
+            };
+            calculate_trade_charges(
+                &IndiaFeeSchedule::discount_broker_2026(),
+                &req,
+                target_1,
+                target_profit,
+                target_loss,
+            )?
+        };
 
         Ok(TradeSuggestion {
             strategy,

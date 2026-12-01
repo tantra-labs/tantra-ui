@@ -12,6 +12,7 @@ name = "tantra_ui_core"
 
 [dependencies]
 tantra-core.workspace = true
+tantra-market-finance.workspace = true
 # Chart geometry primitives for the EE+ Strategy Studio view-model helpers
 # (`studio_ee_lines`/`studio_ee_bands`/`studio_ee_marks`/`studio_ee_stops`
 # return `tantra_ui_charts` types shared by the web/TUI/CLI surfaces, plan 0006
