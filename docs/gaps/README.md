@@ -12,6 +12,7 @@ Every gap filed in this repo, newest last. See
 | [0010](0010-state-dir-and-boot-recover.md) | Serve state CWD-relative; boot recovery on every command (medium) | `tantra-cli` |
 | [0011](0011-ui-core-purity.md) | `tantra-ui-core` not pure: fs, clock, floats (medium) | `tantra-ui-core` |
 | [0012](0012-deduplicate-ui-core-sizing-fees-and-add-dossier-primitives.md) | `tantra-ui-core` duplicates sizing/fee math and lacks WASM/TUI `ResearchDossier` & option-payoff primitives (high; plan `0012`, root plan `0024`) | `tantra-ui-core`, `tantra-ui-charts`, `tantra-tui`, `tantra-cli` |
+| [0013](0013-serve-approval-queue-flag.md) | `tantra serve` has no flag to enable the runtime order approval queue (medium; consumer `tantra-ui-web` gap 0088) | `tantra-cli` |
 
 ## Closed
 
