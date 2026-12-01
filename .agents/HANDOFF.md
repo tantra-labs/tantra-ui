@@ -6,13 +6,8 @@
 >   `tantra-ui-api-wasm` `costs.rs` exposes `round_trip_fees`, `order_fees` and `position_size`.
 > - Slice B, `a1344e1`: `tantra-ui-charts::PayoffCurveGeometry` and `tantra-ui-core::ResearchDossierViewModel` (`dossier.rs`).
 > - Upstream, tantra-runtime `5e802b4`: `RuntimeClient` / `BlockingRuntimeClient` have `research_dossiers(limit)` and `research_dossier(id)`.
-> - Slice C1a (`dossier_text_lines` in ui-core, `tantra dossier list|show`): see the git log for its commit.
-> - Next, C1b: a TUI research pane. Add `tokio-tungstenite` 0.24 (same features as tantra-agent), subscribe
->   `{"op":"subscribe","channel":"research"}` on `RuntimeClient::stream_ws_url()` with a bearer token, and on
->   `{"type":"event","channel":"research","data":{dossier_id,..}}` call `research_dossier(id)`, then build the view model and
->   `PaneBody::Research` (render with `dossier_text_lines`). Use a bounded mpsc drained in `terminal.rs::run_loop`, like
->   the price feed.
-> - Then C2: `tantra ask` on `AcpClient` (`runner.rs::run_ask` is still a keyword-matching flow).
+> - C1a landed (`dossier_text_lines`, `tantra dossier list|show`). C1b landed (see git log): `research_feed.rs`, `PaneBody::Research`.
+> - Next: C2 `tantra ask` on `AcpClient` (`runner.rs::run_ask` is still a keyword-matching flow).
 > - Close-out: Braille payoff and SIP charts are not built (the text renderer only); file a follow-up gap or build them.
 >   Then close gap 0012 and plan 0012, and update the indexes.
 

@@ -30,6 +30,7 @@ pub mod market_feed;
 pub mod pane;
 pub mod pane_view;
 pub mod positioning;
+pub mod research_feed;
 pub mod result_block;
 pub mod strategy_lab;
 pub mod terminal;

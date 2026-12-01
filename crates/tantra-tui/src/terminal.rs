@@ -126,6 +126,12 @@ async fn run_loop(
     let mut events_open = true;
     sync_models(app, &client);
 
+    let (rs_tx, mut rs_rx) = mpsc::channel(8);
+    let research_task = crate::research_feed::spawn_research_feed(
+        app.runtime_base.clone(),
+        runtime_token.clone(),
+        rs_tx,
+    );
     let feed = PriceFeed::new(app.runtime_base.clone(), runtime_token);
     let (px_tx, mut px_rx) = mpsc::channel::<(String, Result<Vec<Decimal>, PriceFeedError>)>(8);
     let mut last_req: Option<(String, std::time::Instant)> = None;
@@ -170,6 +176,13 @@ async fn run_loop(
                         error: e.to_string(),
                     }
                 }
+            }
+        }
+
+        while let Ok(r) = rs_rx.try_recv() {
+            match r {
+                Ok(u) => app.apply_research_update(u),
+                Err(e) => app.apply_research_error(e),
             }
         }
 
@@ -248,6 +261,7 @@ async fn run_loop(
             }
         }
     }
+    research_task.abort();
 
     Ok(())
 }

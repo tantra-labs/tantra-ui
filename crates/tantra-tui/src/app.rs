@@ -703,6 +703,25 @@ impl TuiApp {
         self.is_loading = true;
     }
 
+    /// Open (or replace) the pane for a live research dossier update.
+    pub fn apply_research_update(&mut self, u: crate::research_feed::ResearchUpdate) {
+        self.panes.open(Pane::new(
+            u.title,
+            PaneBody::Research {
+                dossier_id: u.dossier_id,
+                lines: u.lines,
+            },
+        ));
+    }
+
+    /// Surface a research-feed failure as a System chat message.
+    pub fn apply_research_error(&mut self, msg: String) {
+        self.chat.push(AgentMessage::new(
+            AgentRole::System,
+            format!("Research feed: {msg}"),
+        ));
+    }
+
     /// Fold one background agent-turn update into the transcript/analysis state.
     pub fn apply_stream_update(&mut self, update: AgentStreamUpdate) {
         match update {

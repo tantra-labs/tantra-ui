@@ -25,6 +25,7 @@ tantra-agent-chat-tools.workspace = true
 tantra-runtime-client.workspace = true
 tokio = { workspace = true, features = ["full"] }
 futures.workspace = true
+tokio-tungstenite.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 rust_decimal.workspace = true

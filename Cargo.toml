@@ -21,6 +21,8 @@ license = "AGPL-3.0"
 repository = "https://github.com/tantra-labs/tantra-ui"
 
 [workspace.dependencies]
+# Research feed WS client (same features as tantra-agent).
+tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect", "handshake", "rustls-tls-webpki-roots"] }
 # Tantra internal crates
 tantra-core = { path = "../tantra-core" }
 # Paper exchange matching engine (plan 0008 D1): deterministic, zero-I/O,

@@ -47,6 +47,11 @@ pub enum PaneBody {
     Backtest,
     /// Portfolio renderer.
     Portfolio,
+    /// Live research dossier (from the `research` stream channel).
+    Research {
+        dossier_id: String,
+        lines: Vec<String>,
+    },
 }
 
 /// One pane (tab).
@@ -79,6 +84,10 @@ impl Pane {
             | (PaneBody::Portfolio, PaneBody::Portfolio) => true,
             (PaneBody::View(_), PaneBody::View(_))
             | (PaneBody::Info { .. }, PaneBody::Info { .. }) => self.title == other.title,
+            (
+                PaneBody::Research { dossier_id: a, .. },
+                PaneBody::Research { dossier_id: b, .. },
+            ) => a == b,
             _ => false,
         }
     }
