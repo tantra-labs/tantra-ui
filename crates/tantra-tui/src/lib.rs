@@ -13,7 +13,7 @@
 //!   (Ratatui + crossterm); backend events arrive through the
 //!   `tantra-ui-client` event stream and are drained each frame.
 //! - **Highlight seam**: markdown/code rendering calls
-//!   `tantra_highlight::highlight_code` and maps [`HighlightSpan`]s to
+//!   `tantra_ui_core::highlight::highlight_code` and maps [`HighlightSpan`]s to
 //!   styled Ratatui spans.
 //! - **Tests in `tests/unit_tests.rs` & `tests/strategy_lab_test.rs`** using
 //!   `ratatui::TestBackend` + scripted key fixtures (no live terminal).

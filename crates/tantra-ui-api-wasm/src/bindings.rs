@@ -23,6 +23,19 @@ impl core::fmt::Display for ApiError {
 
 impl std::error::Error for ApiError {}
 
+impl From<tantra_core::QuantError> for ApiError {
+    fn from(other: tantra_core::QuantError) -> Self {
+        match other {
+            tantra_core::QuantError::InsufficientData { .. } => Self::InsufficientData,
+            tantra_core::QuantError::DivisionByZero
+            | tantra_core::QuantError::WindowLargerThanSeries { .. }
+            | tantra_core::QuantError::InvalidArgument(_) => {
+                Self::InvalidArgument(other.to_string())
+            }
+        }
+    }
+}
+
 /// Result alias for the bindings.
 pub type ApiResult<T> = Result<T, ApiError>;
 

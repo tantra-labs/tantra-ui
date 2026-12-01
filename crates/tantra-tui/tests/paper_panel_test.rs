@@ -18,7 +18,7 @@ use tantra_core::types::{Money, Price, Quantity};
 use tantra_core::uuid::Uuid;
 use tantra_core::{Exchange, InstrumentId, Tick};
 use tantra_tui::live_data::{LiveData, PAPER_PANEL_FIXTURE, paper_panel_text};
-use tantra_ui_client::ClientEvent;
+use tantra_ui_core::client::ClientEvent;
 
 const TS0: i64 = 1_700_000_000;
 

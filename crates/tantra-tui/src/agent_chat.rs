@@ -1,7 +1,7 @@
 //! Chat transcript and message models for the Ratatui agent tab.
 
 use serde::{Deserialize, Serialize};
-use tantra_highlight::{HighlightSpan, Language, highlight_code};
+use tantra_ui_core::highlight::{HighlightSpan, Language, highlight_code};
 
 /// The role of the speaker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

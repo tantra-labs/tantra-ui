@@ -8,7 +8,7 @@ use tantra_core::chrono::Utc;
 use tantra_core::{Bar, Exchange, InstrumentId, Price, Quantity};
 use tantra_tui::analysis::{AnalysisPage, base_symbol, detect_instruments};
 use tantra_tui::live_data::{LiveData, PRICE_HISTORY_CAP};
-use tantra_ui_client::ClientEvent;
+use tantra_ui_core::client::ClientEvent;
 
 fn s(v: &[&str]) -> Vec<String> {
     v.iter().map(|x| x.to_string()).collect()

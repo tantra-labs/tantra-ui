@@ -2,7 +2,10 @@
 
 use rust_decimal::Decimal;
 use tantra_ui_api_wasm::ApiError;
-use tantra_ui_api_wasm::analytics::{drawdown, sharpe_ratio, sortino_ratio};
+use tantra_ui_api_wasm::analytics::{
+    beta, conditional_value_at_risk, correlation, drawdown, max_drawdown, realized_volatility,
+    sharpe_ratio, sortino_ratio, tracking_error, value_at_risk,
+};
 
 fn dec(s: &str) -> Decimal {
     s.parse().unwrap()
@@ -70,4 +73,57 @@ fn drawdown_monotonic_is_zero() {
 #[test]
 fn drawdown_empty_errors() {
     assert_eq!(drawdown(&[]), Err(ApiError::InsufficientData));
+}
+
+#[test]
+fn value_at_risk_golden() {
+    // sorted ascending: [-0.08, -0.05, -0.02, -0.01, 0.01, 0.02, 0.03, 0.04]
+    // rank = floor((1 - 0.75) * 8) = 2 -> sorted[2] = -0.02 -> VaR = 0.02
+    let returns = vec![
+        dec("-0.05"),
+        dec("-0.02"),
+        dec("0.01"),
+        dec("0.03"),
+        dec("-0.08"),
+        dec("0.04"),
+        dec("-0.01"),
+        dec("0.02"),
+    ];
+    let result = value_at_risk(&returns, dec("0.75")).unwrap();
+    assert_eq!(result, dec("0.02"));
+}
+
+#[test]
+fn conditional_value_at_risk_golden() {
+    // mean of sorted[0..=2] = (-0.08 + -0.05 + -0.02) / 3 = -0.05 -> CVaR = 0.05
+    let returns = vec![
+        dec("-0.05"),
+        dec("-0.02"),
+        dec("0.01"),
+        dec("0.03"),
+        dec("-0.08"),
+        dec("0.04"),
+        dec("-0.01"),
+        dec("0.02"),
+    ];
+    let result = conditional_value_at_risk(&returns, dec("0.75")).unwrap();
+    assert_eq!(result, dec("0.05"));
+}
+
+#[test]
+fn correlation_requires_two_points() {
+    let a = vec![dec("1.0")];
+    let b = vec![dec("1.0")];
+    assert!(correlation(&a, &b).is_err());
+}
+
+#[test]
+fn extended_quant_wrappers_work() {
+    let asset = vec![dec("0.02"), dec("0.04"), dec("-0.01"), dec("0.03")];
+    let bench = vec![dec("0.01"), dec("0.02"), dec("-0.01"), dec("0.02")];
+    assert!(tracking_error(&asset, &bench, 252).unwrap() > Decimal::ZERO);
+    assert!(beta(&asset, &bench).unwrap() > Decimal::ZERO);
+    assert!(realized_volatility(&asset, 252).unwrap() > Decimal::ZERO);
+    let equity = vec![dec("100"), dec("120"), dec("90")];
+    assert_eq!(max_drawdown(&equity).unwrap(), dec("0.25"));
 }

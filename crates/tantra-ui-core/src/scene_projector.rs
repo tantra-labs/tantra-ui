@@ -15,19 +15,19 @@
 //! - Strictly WASM-clean (no `tokio`, no `ratatui`, no I/O).
 //! - Strictly zero floats (`f32`/`f64`) anywhere in types or arithmetic.
 
-use rust_decimal::Decimal;
-use rust_decimal::prelude::ToPrimitive;
-use serde::{Deserialize, Serialize};
-use tantra_ui_charts::candle::Candle as ChartCandle;
-use tantra_ui_charts::levels::{LevelLine, LevelLineStyle};
-use tantra_ui_charts::markers::{MarkerKind, MarkerSide, SignalMarker};
-use tantra_ui_charts::scene::{
+use crate::charts::candle::Candle as ChartCandle;
+use crate::charts::levels::{LevelLine, LevelLineStyle};
+use crate::charts::markers::{MarkerKind, MarkerSide, SignalMarker};
+use crate::charts::scene::{
     HedgeLegSide, HedgeLevelOverlay, HedgeOptionKind, HintAnnotation, HintMetric, HintSeverity,
     OverlayScene, SceneLayerCounts, SceneLayerGroup, TradeConnectorRay,
 };
-use tantra_ui_charts::series::{ChartPoint, ChartSeries};
-use tantra_ui_charts::stops::{StopKind, StopLine};
-use tantra_ui_charts::zones::ZoneBand;
+use crate::charts::series::{ChartPoint, ChartSeries};
+use crate::charts::stops::{StopKind, StopLine};
+use crate::charts::zones::ZoneBand;
+use rust_decimal::Decimal;
+use rust_decimal::prelude::ToPrimitive;
+use serde::{Deserialize, Serialize};
 
 /// Source label for deterministic seeded offline fixture evaluations.
 pub const OFFLINE_SEEDED_FIXTURE_SOURCE: &str = "offline_seeded_fixture";

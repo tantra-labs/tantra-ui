@@ -5,8 +5,8 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use tantra_agent_core::DisplayBlock;
 use tantra_core::signals::PositionIntent;
-use tantra_ui_charts::scene::SceneLayerGroup;
 use tantra_ui_core::algos::AlgoStatus;
+use tantra_ui_core::charts::scene::SceneLayerGroup;
 use tantra_ui_core::ee::ee_seed_positions;
 use tantra_ui_core::strategy::{
     BacktestReport, OptimizationResult, StrategyBridge, StrategyDescriptor, TradeSuggestion,
@@ -621,7 +621,7 @@ impl TuiApp {
     /// wiring seam). A feed consumer (e.g. a tokio task draining an
     /// `EventStream`) pushes events here each frame; the render path only
     /// ever reads `self.live`.
-    pub fn publish(&mut self, ev: tantra_ui_client::ClientEvent) {
+    pub fn publish(&mut self, ev: tantra_ui_core::client::ClientEvent) {
         self.live.apply_event(&ev);
     }
 

@@ -2,7 +2,7 @@
 //! Orders tabs (gap 0005).
 //!
 //! [`LiveData`] is a pure in-memory projection of canonical
-//! [`tantra_ui_client::ClientEvent`]s. Rendering stays pure: a feed consumer
+//! [`tantra_ui_core::client::ClientEvent`]s. Rendering stays pure: a feed consumer
 //! (e.g. a tokio task draining an `EventStream`) pushes events through
 //! `TuiApp::publish`, and the `draw_*` routines only ever read this state —
 //! they never fetch, never touch the clock, and never do I/O.
@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, VecDeque};
 use rust_decimal::Decimal;
 
 use tantra_core::{Bar, FillReport, OrderEvent, ScreenerRow, Tick};
-use tantra_ui_client::ClientEvent;
+use tantra_ui_core::client::ClientEvent;
 
 /// One watchlist row, fed by LTP / Quote / Depth ticks and bars.
 #[derive(Debug, Clone, PartialEq, Eq)]

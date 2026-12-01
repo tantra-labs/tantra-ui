@@ -19,6 +19,12 @@ fn sma_window_averages() {
 }
 
 #[test]
+fn sma_insufficient_data() {
+    let values = vec![dec("1"), dec("2")];
+    assert_eq!(sma(&values, 3), Err(ApiError::InsufficientData));
+}
+
+#[test]
 fn sma_zero_period_errors() {
     assert_eq!(
         sma(&[dec("1")], 0),

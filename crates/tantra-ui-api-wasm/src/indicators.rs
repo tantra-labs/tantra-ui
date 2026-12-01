@@ -4,23 +4,25 @@ use rust_decimal::Decimal;
 
 use crate::bindings::ApiError;
 
-/// Simple moving average. Returns `None` for positions where fewer than
-/// `period` values precede (inclusive) the window.
+/// Simple moving average. `period` must be >= 1 and `values.len() >= period`.
+/// Returns one entry per input value; positions before the first full window
+/// are `None`. Delegates rolling math to canonical `tantra_core::quant::rolling_mean`.
 pub fn sma(values: &[Decimal], period: usize) -> Result<Vec<Option<Decimal>>, ApiError> {
     if period == 0 {
         return Err(ApiError::InvalidArgument("period must be > 0".to_string()));
     }
+    if values.len() < period {
+        return Err(ApiError::InsufficientData);
+    }
+    let input: tantra_core::QuantSeries = values.to_vec().into();
+    let result = tantra_core::quant::rolling_mean(&input, period)?;
+    let series = result.into_inner();
     let mut out = Vec::with_capacity(values.len());
-    let mut window_sum = Decimal::ZERO;
-    for (i, &v) in values.iter().enumerate() {
-        window_sum += v;
-        if i >= period {
-            window_sum -= values[i - period];
-        }
-        if i + 1 >= period {
-            out.push(Some(window_sum / Decimal::from(period)));
-        } else {
+    for i in 0..values.len() {
+        if i + 1 < period {
             out.push(None);
+        } else {
+            out.push(Some(series[i + 1 - period]));
         }
     }
     Ok(out)

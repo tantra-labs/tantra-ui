@@ -12,7 +12,7 @@ use tantra_runtime_api_rest::market_feed::wire::{
 };
 use tantra_runtime_api_rest::market_feed::{ColumnarSliceBuilder, Dataset, DatasetReader};
 use tantra_runtime_api_rest::{AppState, api_router_with};
-use tantra_ui_charts::scene::OverlayScene;
+use tantra_ui_core::charts::scene::OverlayScene;
 use tantra_ui_core::{LIVE_RUNTIME_API_SOURCE, OFFLINE_SEEDED_FIXTURE_SOURCE};
 
 fn parse_args(argv: &[&str]) -> CliArgs {

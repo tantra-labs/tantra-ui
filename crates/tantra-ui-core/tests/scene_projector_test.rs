@@ -6,7 +6,7 @@
 //! - Interactive parameter tweaks producing non-zero KPI deltas
 
 use rust_decimal::Decimal;
-use tantra_ui_charts::scene::SceneLayerGroup;
+use tantra_ui_core::charts::scene::SceneLayerGroup;
 use tantra_ui_core::{
     OFFLINE_SEEDED_FIXTURE_SOURCE, StrategyLoopConfig, evaluate_offline_strategy_loop,
     format_strategy_loop_cli_report, render_penetration_histogram_ascii,

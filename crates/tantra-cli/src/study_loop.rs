@@ -21,15 +21,15 @@ use tantra_runtime_api::strategy_loop::{
     StrategySweepResponse,
 };
 use tantra_runtime_client::{BlockingRuntimeClient, ClientError};
-use tantra_ui_charts::levels::{LevelLine, LevelLineStyle};
-use tantra_ui_charts::markers::{MarkerKind, MarkerSide, SignalMarker};
-use tantra_ui_charts::scene::{
+use tantra_ui_core::charts::levels::{LevelLine, LevelLineStyle};
+use tantra_ui_core::charts::markers::{MarkerKind, MarkerSide, SignalMarker};
+use tantra_ui_core::charts::scene::{
     HedgeLegSide, HedgeLevelOverlay, HedgeOptionKind, HintAnnotation, HintSeverity, OverlayScene,
     SceneLayerMask, TradeConnectorRay,
 };
-use tantra_ui_charts::series::{ChartPoint, ChartSeries};
-use tantra_ui_charts::stops::{StopKind, StopLine};
-use tantra_ui_charts::zones::ZoneBand;
+use tantra_ui_core::charts::series::{ChartPoint, ChartSeries};
+use tantra_ui_core::charts::stops::{StopKind, StopLine};
+use tantra_ui_core::charts::zones::ZoneBand;
 use tantra_ui_core::{
     HedgeCardView, HedgeLegView, HintInspectorItem, LIVE_RUNTIME_API_SOURCE, LoopCandle,
     LoopDeltaSummary, StopPolicyTableRow, StrategyLoopConfig, StrategyLoopViewModel,

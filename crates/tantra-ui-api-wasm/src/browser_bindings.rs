@@ -1,0 +1,156 @@
+//! The `wasm_bindgen` JS boundary for browser builds (`--features browser`).
+//! `Decimal` has no native JS/TS equivalent, so every exported function takes
+//! and returns JSON strings of decimal strings (see
+//! `tantra-ui-web/docs/gaps/0001-decimal-js-marshaling.md`).
+
+use std::str::FromStr;
+
+use rust_decimal::Decimal;
+use wasm_bindgen::prelude::*;
+
+use crate::{analytics, costs, indicators};
+
+fn parse_decimals(json: &str) -> Result<Vec<Decimal>, JsValue> {
+    let raw: Vec<String> = serde_json::from_str(json)
+        .map_err(|e| JsValue::from_str(&format!("invalid JSON array of decimal strings: {e}")))?;
+    raw.iter()
+        .map(|s| {
+            Decimal::from_str(s)
+                .map_err(|e| JsValue::from_str(&format!("invalid decimal {s:?}: {e}")))
+        })
+        .collect()
+}
+
+/// JS-facing SMA. `values_json` is a JSON array of decimal strings
+/// (e.g. `["101.5","102.0"]`). Returns a JSON array of nullable decimal strings.
+#[wasm_bindgen(js_name = sma)]
+pub fn sma_js(values_json: &str, period: usize) -> Result<String, JsValue> {
+    let values = parse_decimals(values_json)?;
+    let result = indicators::sma(&values, period).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let as_strings: Vec<Option<String>> = result
+        .into_iter()
+        .map(|v| v.map(|d| d.to_string()))
+        .collect();
+    serde_json::to_string(&as_strings).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// JS-facing Sharpe ratio. `returns_json` is a JSON array of decimal strings.
+/// Returns a decimal string.
+#[wasm_bindgen(js_name = sharpeRatio)]
+pub fn sharpe_ratio_js(returns_json: &str, periods_per_year: u32) -> Result<String, JsValue> {
+    let returns = parse_decimals(returns_json)?;
+    let result = analytics::sharpe_ratio(&returns, periods_per_year)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(result.to_string())
+}
+
+/// JS-facing Value at Risk. `returns_json` is a JSON array of decimal strings,
+/// `confidence` is a decimal string. Returns a decimal string.
+#[wasm_bindgen(js_name = valueAtRisk)]
+pub fn value_at_risk_js(returns_json: &str, confidence: &str) -> Result<String, JsValue> {
+    let returns = parse_decimals(returns_json)?;
+    let confidence = Decimal::from_str(confidence)
+        .map_err(|e| JsValue::from_str(&format!("invalid decimal {confidence:?}: {e}")))?;
+    let result = analytics::value_at_risk(&returns, confidence)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(result.to_string())
+}
+
+/// JS-facing Conditional Value at Risk. `returns_json` is a JSON array of decimal strings,
+/// `confidence` is a decimal string. Returns a decimal string.
+#[wasm_bindgen(js_name = conditionalValueAtRisk)]
+pub fn conditional_value_at_risk_js(
+    returns_json: &str,
+    confidence: &str,
+) -> Result<String, JsValue> {
+    let returns = parse_decimals(returns_json)?;
+    let confidence = Decimal::from_str(confidence)
+        .map_err(|e| JsValue::from_str(&format!("invalid decimal {confidence:?}: {e}")))?;
+    let result = analytics::conditional_value_at_risk(&returns, confidence)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(result.to_string())
+}
+
+/// JS-facing tracking error. `asset_returns_json` and `benchmark_returns_json` are JSON arrays
+/// of decimal strings. Returns a decimal string.
+#[wasm_bindgen(js_name = trackingError)]
+pub fn tracking_error_js(
+    asset_returns_json: &str,
+    benchmark_returns_json: &str,
+    periods_per_year: u32,
+) -> Result<String, JsValue> {
+    let asset_returns = parse_decimals(asset_returns_json)?;
+    let benchmark_returns = parse_decimals(benchmark_returns_json)?;
+    let result = analytics::tracking_error(&asset_returns, &benchmark_returns, periods_per_year)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(result.to_string())
+}
+
+/// JS-facing Pearson correlation. `a_json` and `b_json` are JSON arrays of decimal strings.
+/// Returns a decimal string.
+#[wasm_bindgen(js_name = correlation)]
+pub fn correlation_js(a_json: &str, b_json: &str) -> Result<String, JsValue> {
+    let a = parse_decimals(a_json)?;
+    let b = parse_decimals(b_json)?;
+    let result = analytics::correlation(&a, &b).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(result.to_string())
+}
+
+/// JS-facing beta. `asset_returns_json` and `benchmark_returns_json` are JSON arrays of decimal
+/// strings. Returns a decimal string.
+#[wasm_bindgen(js_name = beta)]
+pub fn beta_js(asset_returns_json: &str, benchmark_returns_json: &str) -> Result<String, JsValue> {
+    let asset_returns = parse_decimals(asset_returns_json)?;
+    let benchmark_returns = parse_decimals(benchmark_returns_json)?;
+    let result = analytics::beta(&asset_returns, &benchmark_returns)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(result.to_string())
+}
+
+/// JS-facing max drawdown. `equity_curve_json` is a JSON array of decimal strings.
+/// Returns a decimal string.
+#[wasm_bindgen(js_name = maxDrawdown)]
+pub fn max_drawdown_js(equity_curve_json: &str) -> Result<String, JsValue> {
+    let equity_curve = parse_decimals(equity_curve_json)?;
+    let result =
+        analytics::max_drawdown(&equity_curve).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(result.to_string())
+}
+
+/// JS-facing realized volatility. `returns_json` is a JSON array of decimal strings.
+/// Returns a decimal string.
+#[wasm_bindgen(js_name = realizedVolatility)]
+pub fn realized_volatility_js(
+    returns_json: &str,
+    periods_per_year: u32,
+) -> Result<String, JsValue> {
+    let returns = parse_decimals(returns_json)?;
+    let result = analytics::realized_volatility(&returns, periods_per_year)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(result.to_string())
+}
+
+/// JS-facing round-trip statutory fees (canonical `IndiaFeeSchedule`).
+/// `side` is the ENTRY side. Returns JSON with decimal-string fields.
+#[wasm_bindgen(js_name = roundTripFees)]
+pub fn round_trip_fees_js(
+    instrument: &str,
+    kind: &str,
+    product: &str,
+    side: &str,
+    entry_price: &str,
+    exit_price: &str,
+    qty: &str,
+) -> Result<String, JsValue> {
+    let fees = costs::round_trip_fees_str(
+        instrument,
+        kind,
+        product,
+        side,
+        entry_price,
+        exit_price,
+        qty,
+    )
+    .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    serde_json::to_string(&fees).map_err(|e| JsValue::from_str(&e.to_string()))
+}

@@ -8,7 +8,7 @@ use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph, Row, Sparkl
 use rust_decimal::Decimal;
 use tantra_ui_core::algos::AlgoStatus;
 
-use tantra_highlight::HighlightClass;
+use tantra_ui_core::highlight::HighlightClass;
 
 use crate::agent_chat::{AgentMessage, AgentRole};
 use crate::app::{ActiveTab, TuiApp};

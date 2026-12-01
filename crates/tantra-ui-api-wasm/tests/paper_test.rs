@@ -6,11 +6,13 @@
 //! values for the fill price/quantity and the resulting cash/position/equity.
 
 use chrono::{TimeZone, Utc};
+use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
 use tantra_core::{
     Bar, Exchange, InstrumentId, OrderRequest, OrderSide, OrderType, Price, Quantity,
 };
-use tantra_ui_api_wasm::paper::{OrderState, PaperSession};
+use tantra_ui_api_wasm::paper::{OrderState, PaperSession, run_embedded_paper_demo};
+use tantra_ui_core::paper::{PaperFeature, PaperSide};
 use uuid::Uuid;
 
 const TS0: i64 = 1_700_000_000;
@@ -99,4 +101,30 @@ fn market_order_without_liquidity_is_rejected() {
         "ui_paper_test",
     );
     assert!(session.submit(order, ts0).is_err());
+}
+
+/// The embedded demo drives the real in-browser engine deterministically:
+/// two identical runs produce byte-identical feature state, with one fill
+/// (100 @ 90), one resting order, depth, and a +100 position.
+#[test]
+fn embedded_demo_is_deterministic_and_fills() {
+    let mut a = PaperFeature::new();
+    run_embedded_paper_demo(&mut a);
+    let mut b = PaperFeature::new();
+    run_embedded_paper_demo(&mut b);
+
+    assert_eq!(a, b);
+    assert_eq!(a.fills.len(), 1);
+    assert_eq!(a.fills[0].quantity, Decimal::from(100));
+    assert_eq!(a.fills[0].price, Decimal::from(90));
+    assert_eq!(a.fills[0].side, PaperSide::Buy);
+    assert_eq!(a.working_orders.len(), 1);
+    assert_eq!(a.working_orders[0].state, "Working");
+    assert_eq!(a.depth.len(), 1);
+    assert_eq!(a.depth[0].bid, Some(Decimal::from(90)));
+    assert_eq!(a.depth[0].ask, Some(Decimal::from(88)));
+    assert_eq!(a.positions.len(), 1);
+    assert_eq!(a.positions[0].quantity, Decimal::from(100));
+    assert_eq!(a.cash, Decimal::new(991_000, 0));
+    assert_eq!(a.equity, Decimal::new(999_800, 0));
 }

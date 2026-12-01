@@ -3,11 +3,10 @@
 //! same `project_overlay_scene` path as strategy-loop scenes: no per-indicator TUI code.
 
 use rust_decimal::Decimal;
-use tantra_ui_charts::scene::OverlayScene;
+use tantra_ui_core::charts::scene::OverlayScene;
 use tantra_ui_core::{LoopCandle, build_layer_pills, project_overlay_scene};
 
-const LIBRARY_PROJECTION: &str =
-    include_str!("../../tantra-ui-charts/tests/fixtures/python_library_projection_scene.json");
+const LIBRARY_PROJECTION: &str = include_str!("fixtures/python_library_projection_scene.json");
 
 fn candles(n: usize) -> Vec<LoopCandle> {
     // Same synthetic series the fixture was generated from (tail window of 60 bars,

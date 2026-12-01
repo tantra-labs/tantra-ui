@@ -25,16 +25,16 @@
 //! `entry ± 3R` / `entry ± 5R`, long vs short mirrored. This is a seeded
 //! stand-in for the live stop/IV-derived 1R until plan 0006 §1.2 lands.
 
+use crate::charts::ChartRange;
+use crate::charts::levels::{LevelLine, LevelLineStyle};
+use crate::charts::markers::{MarkerKind, MarkerSide, SignalMarker};
+use crate::charts::stops::{StopKind, StopLine};
+use crate::charts::zones::ZoneBand;
 use rust_decimal::Decimal;
 use tantra_core::levels::{LevelId, LevelKind, LevelMap};
 use tantra_core::order::OrderSide;
 use tantra_core::signals::{PositionIntent, SignalKind, StrategySignal};
 use tantra_core::types::{Exchange, InstrumentId, Money, Quantity};
-use tantra_ui_charts::ChartRange;
-use tantra_ui_charts::levels::{LevelLine, LevelLineStyle};
-use tantra_ui_charts::markers::{MarkerKind, MarkerSide, SignalMarker};
-use tantra_ui_charts::stops::{StopKind, StopLine};
-use tantra_ui_charts::zones::ZoneBand;
 
 /// Labels for the three stop/target lines [`studio_ee_stops`] emits per
 /// signal, in output order: `["SL 1R", "T 3R", "T 5R"]`.

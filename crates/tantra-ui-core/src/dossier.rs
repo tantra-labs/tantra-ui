@@ -9,13 +9,13 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+use crate::charts::PayoffCurveGeometry;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use tantra_core::{
     OptionsCapitalCheck, OrderSide, ResearchDossier, SuitabilityVerdict, UseCaseKind,
     VerificationStatus,
 };
-use tantra_ui_charts::PayoffCurveGeometry;
 
 use crate::atoms::{Badge, BadgeTone, MetricValue};
 

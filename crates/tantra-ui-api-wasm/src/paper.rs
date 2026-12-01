@@ -9,14 +9,21 @@
 //! fills and events in-browser and in native tests.
 //!
 //! Mirrors `replay.rs`: plain structs + pure functions over `tantra_core`
-//! types, no `wasm_bindgen` annotation (the JS bindgen shim lives outside
-//! this crate), zero-I/O, `Decimal`-only, `wasm32`-targetable.
+//! types, no `wasm_bindgen` annotation (the browser JS bindgen shim is gated
+//! behind `feature = "browser"`), zero-I/O, `Decimal`-only, `wasm32`-targetable.
 
 use std::collections::HashMap;
 
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
-use tantra_core::{Bar, FillReport, InstrumentId, OrderRequest, Price, Tick};
+use tantra_core::{
+    Bar, Exchange, FillReport, InstrumentId, OrderRequest, OrderSide, OrderType, Price, Quantity,
+    Tick,
+};
+use tantra_ui_core::paper::{
+    PaperDepthRow, PaperFeature, PaperFill, PaperPosition, PaperSide, PaperWorkingOrder,
+};
+use uuid::Uuid;
 
 pub use tantra_exec_paper::{
     ExchangeError, ExchangeEvent, NetworkLatency, OrderState, PaperExchange, ZeroFillCost,
@@ -120,5 +127,117 @@ impl PaperSession {
     /// The average (VWAP) fill price of a tracked order, if known.
     pub fn order_avg_fill_price(&self, id: &str) -> Option<Price> {
         self.exchange.order(id).map(|o| o.avg_fill_price)
+    }
+}
+
+/// Run the deterministic embedded demo tape through [`PaperSession`] and project
+/// the result into a [`PaperFeature`] view-model (plan 0008 D2):
+///
+/// 1. buy limit 100 @ 95;
+/// 2. a bar at 90 crosses below the limit -> filled 100 @ 90;
+/// 3. buy limit 50 @ 85 rests below the market;
+/// 4. a bar at 88 leaves the book depth at 88.
+pub fn run_embedded_paper_demo(feature: &mut PaperFeature) {
+    let inst = InstrumentId::try_new(Exchange::Nse, "RELIANCE").expect("valid RELIANCE instrument");
+    let ts0 = DateTime::from_timestamp(1_700_000_000, 0).expect("valid demo ts");
+    let mut session = PaperSession::new(feature.cash, None);
+
+    let _id1 = session
+        .submit(
+            OrderRequest::with_id(
+                Uuid::from_u128(1),
+                inst.clone(),
+                OrderSide::Buy,
+                OrderType::Limit(Price::from_rupees("95").expect("price")),
+                Quantity::from_u64(100),
+                "ui_paper_demo",
+            ),
+            ts0,
+        )
+        .expect("buy limit accepted");
+
+    let bar90 = demo_bar(&inst, "95", "95", "85", "90", 1000, ts0);
+    session.feed_bar(&bar90, ts0);
+
+    let id2 = session
+        .submit(
+            OrderRequest::with_id(
+                Uuid::from_u128(2),
+                inst.clone(),
+                OrderSide::Buy,
+                OrderType::Limit(Price::from_rupees("85").expect("price")),
+                Quantity::from_u64(50),
+                "ui_paper_demo",
+            ),
+            ts0,
+        )
+        .expect("resting buy accepted");
+
+    let bar88 = demo_bar(&inst, "90", "90", "84", "88", 800, ts0);
+    session.feed_bar(&bar88, ts0);
+
+    let id2_state = session
+        .order_state(&id2)
+        .map(|s| format!("{s:?}"))
+        .unwrap_or_else(|| "n/a".to_string());
+    feature.working_orders = vec![PaperWorkingOrder {
+        order_id: id2,
+        instrument: inst.to_string(),
+        side: PaperSide::Buy,
+        quantity: Decimal::from(50u64),
+        price: Decimal::from(85u64),
+        state: id2_state,
+    }];
+    feature.fills = session
+        .fills()
+        .iter()
+        .map(|f| PaperFill {
+            order_id: f.order_id.clone(),
+            instrument: f.instrument.to_string(),
+            side: match f.side {
+                OrderSide::Buy => PaperSide::Buy,
+                OrderSide::Sell => PaperSide::Sell,
+            },
+            quantity: f.quantity.value(),
+            price: f.price.value(),
+        })
+        .collect();
+    feature.depth = match session.depth(&inst) {
+        Some((bid, ask)) => vec![PaperDepthRow {
+            instrument: inst.to_string(),
+            bid: bid.map(|p| p.value()),
+            ask: ask.map(|p| p.value()),
+        }],
+        None => Vec::new(),
+    };
+    feature.positions = session
+        .positions()
+        .iter()
+        .map(|(inst, qty)| PaperPosition {
+            instrument: inst.to_string(),
+            quantity: *qty,
+        })
+        .collect();
+    feature.cash = session.cash();
+    feature.equity = session.equity();
+}
+
+fn demo_bar(
+    inst: &InstrumentId,
+    open: &str,
+    high: &str,
+    low: &str,
+    close: &str,
+    volume: u64,
+    ts: DateTime<Utc>,
+) -> Bar {
+    Bar {
+        instrument: inst.clone(),
+        open: Price::from_rupees(open).expect("price"),
+        high: Price::from_rupees(high).expect("price"),
+        low: Price::from_rupees(low).expect("price"),
+        close: Price::from_rupees(close).expect("price"),
+        volume: Quantity::from_u64(volume),
+        timestamp: ts,
     }
 }

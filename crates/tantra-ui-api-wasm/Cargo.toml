@@ -5,10 +5,18 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
-description = "WASM-safe analytics/indicators/margin/pairing/payoff/pricing/replay/screener/paper bindings for the Tantra workstation"
+description = "Canonical WASM-safe analytics, indicators, costs, payoff, pricing, paper exchange, and browser chart bindings for Tantra UI and Web"
 
 [lib]
 name = "tantra_ui_api_wasm"
+# Built as default `rlib` for Rust workspace consumers (including `tantra-cli`
+# under `[profile.prod]` `panic = "abort"` tests without cdylib filename
+# collisions), and as `--crate-type cdylib` via `cargo rustc` in
+# `tantra-ui-web`'s `npm run wasm:build`.
+
+[features]
+default = []
+browser = ["dep:wasm-bindgen", "dep:js-sys", "dep:web-sys"]
 
 [dependencies]
 tantra-core.workspace = true
@@ -22,12 +30,29 @@ rust_decimal = { workspace = true, features = ["maths"] }
 # wall clock); chrono is pure-Rust and wasm32-safe like `tantra-core`.
 chrono.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
+uuid.workspace = true
+wasm-bindgen = { version = "0.2", optional = true }
+js-sys = { version = "0.3", optional = true }
+web-sys = { version = "0.3", optional = true, features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlCanvasElement",
+    "CanvasRenderingContext2d",
+    "Node",
+    "DomRect",
+    "MouseEvent",
+    "CustomEvent",
+    "Event",
+    "EventTarget",
+    "CssStyleDeclaration",
+] }
 
 [dev-dependencies]
-serde_json.workspace = true
 rust_decimal_macros.workspace = true
-uuid.workspace = true
 
 # WASM (plan 0008 E8 parity): `wasm32-unknown-unknown` requires the
 # `wasm_js`/`js` RNG backends for the getrandom crates pulled in transitively

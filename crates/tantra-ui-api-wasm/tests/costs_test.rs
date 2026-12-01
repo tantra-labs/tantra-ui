@@ -1,4 +1,6 @@
-//! Tests for fee and sizing bindings (tantra-ui gap 0012).
+//! Tests for fee and sizing bindings (tantra-ui gap 0012 & consolidated JS wire helpers).
+
+use std::str::FromStr;
 
 use rust_decimal::Decimal;
 use tantra_core::{
@@ -6,10 +8,16 @@ use tantra_core::{
     OrderSide, PositionSide, PositionSizingRequest, Price, Quantity, RiskBudget, SizingMethod,
 };
 use tantra_market_finance::india::costs::IndiaFeeSchedule;
-use tantra_ui_api_wasm::{FEE_SCHEDULE_ID, order_fees, position_size, round_trip_fees};
+use tantra_ui_api_wasm::{
+    FEE_SCHEDULE_ID, FeeInputError, order_fees, position_size, round_trip_fees, round_trip_fees_str,
+};
 
 fn dec(n: i64) -> Decimal {
     Decimal::new(n, 0)
+}
+
+fn dec_str(s: &str) -> Decimal {
+    Decimal::from_str(s).unwrap()
 }
 
 fn fee_req() -> FeeEstimateRequest {
@@ -71,4 +79,116 @@ fn schedule_id_matches() {
         FEE_SCHEDULE_ID,
         IndiaFeeSchedule::discount_broker_2026().schedule_id()
     );
+}
+
+fn direct(
+    product: FeeProduct,
+    side: OrderSide,
+    entry: &str,
+    exit: &str,
+    qty: &str,
+) -> tantra_core::FeeBreakdown {
+    let req = FeeEstimateRequest {
+        instrument: InstrumentId::try_new(Exchange::Nse, "RELIANCE").unwrap(),
+        instrument_kind: InstrumentKind::Equity,
+        side,
+        price: Price::try_new(dec_str(entry)).unwrap(),
+        quantity: Quantity::try_new(dec_str(qty)).unwrap(),
+        product,
+    };
+    IndiaFeeSchedule::discount_broker_2026()
+        .estimate_round_trip_fees(&req, Price::try_new(dec_str(exit)).unwrap())
+        .unwrap()
+}
+
+fn assert_parity(product: FeeProduct, pname: &str) {
+    let b = direct(product, OrderSide::Buy, "1000.00", "1010.00", "100");
+    let f = round_trip_fees_str(
+        "NSE:RELIANCE",
+        "equity",
+        pname,
+        "buy",
+        "1000.00",
+        "1010.00",
+        "100",
+    )
+    .unwrap();
+    assert_eq!(f.brokerage, b.brokerage.amount());
+    assert_eq!(f.stt, b.stt.amount());
+    assert_eq!(f.exchange_charges, b.exchange_charges.amount());
+    assert_eq!(f.gst, b.gst.amount());
+    assert_eq!(f.stamp_duty, b.stamp_duty.amount());
+    assert_eq!(f.sebi_charges, b.sebi_charges.amount());
+    assert_eq!(
+        f.total,
+        f.brokerage + f.stt + f.exchange_charges + f.gst + f.stamp_duty + f.sebi_charges
+    );
+    assert!(f.total > Decimal::ZERO);
+}
+
+#[test]
+fn intraday_equity_matches_schedule() {
+    assert_parity(FeeProduct::Intraday, "intraday");
+}
+
+#[test]
+fn delivery_equity_matches_schedule() {
+    assert_parity(FeeProduct::Delivery, "delivery");
+}
+
+#[test]
+fn bad_decimal_is_error() {
+    let e = round_trip_fees_str(
+        "NSE:RELIANCE",
+        "equity",
+        "intraday",
+        "buy",
+        "abc",
+        "1010",
+        "100",
+    )
+    .unwrap_err();
+    assert!(matches!(
+        e,
+        FeeInputError::InvalidDecimal {
+            field: "entry_price",
+            ..
+        }
+    ));
+}
+
+#[test]
+fn bad_kind_is_error() {
+    let e = round_trip_fees_str(
+        "NSE:RELIANCE",
+        "bond",
+        "intraday",
+        "buy",
+        "1000",
+        "1010",
+        "100",
+    )
+    .unwrap_err();
+    assert!(matches!(
+        e,
+        FeeInputError::InvalidEnum { field: "kind", .. }
+    ));
+}
+
+#[test]
+fn bad_side_is_error() {
+    let e = round_trip_fees_str(
+        "NSE:RELIANCE",
+        "equity",
+        "intraday",
+        "long",
+        "1000",
+        "1010",
+        "100",
+    )
+    .unwrap_err();
+    assert!(matches!(
+        e,
+        FeeInputError::InvalidEnum { field: "side", .. }
+    ));
 }

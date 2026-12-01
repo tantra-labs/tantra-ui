@@ -14,7 +14,7 @@ use ratatui::widgets::canvas::{Canvas, Line as CanvasLine, Rectangle};
 use ratatui::widgets::{Paragraph, Row, Sparkline, Table, Wrap};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
-use tantra_ui_charts::scene::HintSeverity;
+use tantra_ui_core::charts::scene::HintSeverity;
 use tantra_ui_core::{CanvasStrokeKind, CanvasTone, StrategyLoopViewModel, format_signed_r};
 
 use crate::app::{StrategyLabDetailView, TuiApp};

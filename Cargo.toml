@@ -2,15 +2,10 @@
 resolver = "2"
 members = [
   "crates/tantra-ui",
-  "crates/tantra-ui-app",
   "crates/tantra-ui-core",
-  "crates/tantra-ui-client",
   "crates/tantra-ui-api-wasm",
-  "crates/tantra-ui-assets",
-  "crates/tantra-ui-charts",
   "crates/tantra-cli",
   "crates/tantra-tui",
-  "crates/tantra-highlight",
 ]
 
 [workspace.package]
@@ -48,22 +43,16 @@ tantra-runtime-api = { path = "../tantra-runtime/crates/tantra-runtime-api" }
 tantra-runtime-api-rest = { path = "../tantra-runtime/crates/tantra-runtime-api-rest" }
 tantra-runtime-client = { path = "../tantra-runtime/crates/tantra-runtime-client" }
 tantra-ui-core = { path = "crates/tantra-ui-core" }
-tantra-ui-assets = { path = "crates/tantra-ui-assets" }
-tantra-ui-charts = { path = "crates/tantra-ui-charts" }
-tantra-ui-client = { path = "crates/tantra-ui-client" }
 tantra-ui-api-wasm = { path = "crates/tantra-ui-api-wasm" }
-tantra-ui-app = { path = "crates/tantra-ui-app" }
-tantra-highlight = { path = "crates/tantra-highlight" }
 tantra-tui = { path = "crates/tantra-tui" }
 tantra-cli = { path = "crates/tantra-cli" }
 
 # External dependencies
 #
 # WASM-portability contract (migration-guide.md §2): the WASM crates
-# (`tantra-ui-core`, `tantra-ui-assets`, `tantra-ui-client`,
-# `tantra-ui-charts`, `tantra-ui-api-wasm`, `tantra-ui-app`) must NEVER
-# depend on `tokio`, `ratatui`, or `crossterm`. Async/native runtime deps are
-# isolated to `tantra-tui` and `tantra-cli`.
+# (`tantra-ui-core`, `tantra-ui-api-wasm`) must NEVER depend on `tokio`,
+# `ratatui`, or `crossterm`. Async/native runtime deps are isolated to
+# `tantra-tui` and `tantra-cli`.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "1"

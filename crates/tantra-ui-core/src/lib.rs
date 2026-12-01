@@ -1,28 +1,36 @@
 //! # व्यापार・face tantra-ui-core
 //!
 //! Presentational primitives for the Tantra workstation: pure layout and
-//! rendering atoms/molecules, screener table primitives, home dashboard
-//! primitives, and strategy optimization / trade suggestion models.
+//! rendering atoms/molecules, chart geometry (`charts`), static assets &
+//! themes (`assets`), push-based client events (`client`), zero-I/O syntax
+//! highlighting (`highlight`), screener/home/portfolio/paper/system/simulator
+//! view-models, and strategy optimization / trade suggestion models.
 //!
 //! Contracts (migration-guide.md §1 and `tantra-ui/.agents/AGENTS.md`):
-//! - **Presentational purity**: atoms describe *layout/rendering* intent;
-//!   reactive state signals live in the feature crates (`tantra-ui-app`).
+//! - **Presentational purity**: atoms and view-models describe layout/rendering
+//!   intent without I/O or UI framework coupling.
 //! - **WASM-safe**: zero-I/O, no `tokio`, compiles for `wasm32-unknown-unknown`.
 //! - **Zero-floats**: prices, deltas, and ratios use `rust_decimal::Decimal`
 //!   (re-exported through `tantra_core`).
-//! - **Tests in `tests/`**: `ui_core_primitives_test.rs`,
-//!   `screener_primitives_test.rs`, `home_primitives_test.rs`, `strategy_primitives_test.rs`.
 
 pub mod algos;
+pub mod assets;
 pub mod atoms;
 pub mod backtest;
+pub mod charts;
+pub mod client;
 pub mod dossier;
 pub mod ee;
+pub mod highlight;
 pub mod home;
+pub mod paper;
 pub mod portfolio;
 pub mod scene_projector;
 pub mod screener;
+pub mod simulator;
 pub mod strategy;
+pub mod studio_ee;
+pub mod system;
 
 pub use algos::{AlgoManagerViewModel, AlgoRow, AlgoStatus};
 pub use atoms::{
@@ -41,6 +49,11 @@ pub use ee::{
     studio_ee_marks, studio_ee_positions, studio_ee_regime, studio_ee_stops,
 };
 pub use home::{AccountSummary, MarketStatus, MarketStatusKind, WatchlistRow, WatchlistViewModel};
+pub use paper::{
+    PaperDepthRow, PaperFeature, PaperFill, PaperMode, PaperOrderKind, PaperOrderTicket,
+    PaperPosition, PaperSide, PaperWorkingOrder, paper_depth, paper_fills, paper_order_ticket,
+    paper_positions_equity, paper_working_orders,
+};
 pub use portfolio::{
     PortfolioHoldingRow, PortfolioPositionRow, PortfolioTotals, PortfolioViewModel,
 };
@@ -60,9 +73,12 @@ pub use screener::{
     ScreenerColumn, ScreenerFilterChip, ScreenerRowModel, ScreenerSort, ScreenerSortOrder,
     ScreenerViewModel,
 };
+pub use simulator::{EquityCurvePoint, SimulatorFeature, SimulatorPhase};
 pub use strategy::{
     BacktestReport, OptimizationResult, RiskSizing, StatutoryCharges, StrategyDescriptor,
     StrategyParameterSpec, StrategySourceKind, TradeBias, TradeRow, TradeSignal, TradeSuggestion,
     calculate_deflated_sharpe, calculate_max_drawdown, calculate_risk_sizing, calculate_sharpe,
     calculate_trade_charges,
 };
+pub use studio_ee::StudioEeFeature;
+pub use system::{SubsystemState, SubsystemStatus, SystemFeature};

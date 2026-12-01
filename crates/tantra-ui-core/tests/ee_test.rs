@@ -7,8 +7,8 @@
 use rust_decimal::Decimal;
 use tantra_core::levels::LevelMap;
 use tantra_core::signals::PositionIntent;
-use tantra_ui_charts::markers::{MarkerKind, MarkerSide};
-use tantra_ui_charts::stops::StopKind;
+use tantra_ui_core::charts::markers::{MarkerKind, MarkerSide};
+use tantra_ui_core::charts::stops::StopKind;
 use tantra_ui_core::ee::{
     EE_STOP_LABELS, StudioViewport, ee_level_report_rows, ee_seed_last_price, ee_seed_level_map,
     ee_seed_positions, ee_seed_signals, ee_signal_report_rows, studio_ee_bands, studio_ee_lines,

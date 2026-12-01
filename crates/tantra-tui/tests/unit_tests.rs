@@ -3,7 +3,7 @@
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
-use tantra_highlight::HighlightClass;
+use tantra_ui_core::highlight::HighlightClass;
 
 use tantra_tui::agent_chat::{AgentMessage, AgentRole, ChatTranscript};
 use tantra_tui::app::{ActiveTab, SLASH_COMMANDS, TuiApp};

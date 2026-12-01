@@ -16,7 +16,7 @@ use tantra_core::{
     PortfolioTotals, PositionSide, Price, Quantity, ScreenerRow, ScreenerScanResponse, Tick,
 };
 use tantra_tui::live_data::{LiveData, PortfolioSummary, WatchlistRow};
-use tantra_ui_client::{ClientEvent, SystemStatus};
+use tantra_ui_core::client::{ClientEvent, SystemStatus};
 
 fn sym(symbol: &str) -> InstrumentId {
     InstrumentId::try_new(Exchange::Nse, symbol).unwrap()
