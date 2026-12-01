@@ -99,6 +99,7 @@ fn main() -> ExitCode {
                 CommandOutcome::DoctorReport(report) => println!("{report}"),
                 CommandOutcome::PurgeSuccess(msg) => println!("{msg}"),
                 CommandOutcome::HealthReport(report) => println!("{report}"),
+                CommandOutcome::DossierReport(report) => println!("{report}"),
                 CommandOutcome::StrategySuccess(msg) => println!("{msg}"),
                 CommandOutcome::ServeSuccess(msg) => println!("{msg}"),
                 CommandOutcome::PaperSuccess(msg) => println!("{msg}"),

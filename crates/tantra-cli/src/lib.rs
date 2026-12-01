@@ -19,6 +19,7 @@
 pub mod args;
 pub mod backtest_gen;
 pub mod block_render;
+pub mod dossier;
 pub mod elephant;
 pub mod jobs_runtime;
 pub mod memory_store;
@@ -29,10 +30,11 @@ pub mod strategy_bridge;
 pub mod study_loop;
 
 pub use args::{
-    ApprovalPolicyArg, AskArgs, ChatArgs, CliArgs, Command, DoctorArgs, JobsArgs, LogLevel,
-    MarketplaceArgs, McpArgs, MemoryArgs, MissedPolicy, OutputFormat, PaperArgs, PaperMode,
-    PluginArgs, PurgeArgs, ScanArgs, SkillsArgs, StrategyArgs, StrategyRunArgs, StrategySubcommand,
-    StrategySuggestArgs, StrategyTuneArgs, StudyLoopArgs, VerifyArgs, resolve_log_level,
+    ApprovalPolicyArg, AskArgs, ChatArgs, CliArgs, Command, DoctorArgs, DossierArgs, JobsArgs,
+    LogLevel, MarketplaceArgs, McpArgs, MemoryArgs, MissedPolicy, OutputFormat, PaperArgs,
+    PaperMode, PluginArgs, PurgeArgs, ScanArgs, SkillsArgs, StrategyArgs, StrategyRunArgs,
+    StrategySubcommand, StrategySuggestArgs, StrategyTuneArgs, StudyLoopArgs, VerifyArgs,
+    resolve_log_level,
 };
 pub use backtest_gen::{BacktestQuerySpec, handle_backtest_query, parse_backtest_query};
 pub use elephant::run_elephant_report;

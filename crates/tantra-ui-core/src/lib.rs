@@ -33,7 +33,7 @@ pub use backtest::{BacktestResultView, BacktestStatus, BacktestSummary};
 pub use dossier::{
     CandidateRowViewModel, ConcentrationDeltaViewModel, DossierViewError,
     OptionsSuitabilityViewModel, ResearchDossierViewModel, SipInstallmentRow,
-    SipProjectionViewModel, VerificationSealViewModel, WeightBar,
+    SipProjectionViewModel, VerificationSealViewModel, WeightBar, dossier_text_lines,
 };
 pub use ee::{
     EE_STOP_LABELS, StudioViewport, ee_level_report_rows, ee_seed_last_price, ee_seed_level_map,

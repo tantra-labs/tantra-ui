@@ -463,3 +463,121 @@ impl ResearchDossierViewModel {
         })
     }
 }
+
+fn dtext(d: Decimal) -> String {
+    d.normalize().to_string()
+}
+
+fn metric_line(m: &MetricValue) -> String {
+    format!(
+        "  {}: {}{}",
+        m.label,
+        dtext(m.value),
+        m.unit.as_deref().unwrap_or("")
+    )
+}
+
+fn signed(d: Decimal) -> String {
+    let n = d.normalize();
+    if n.is_sign_negative() {
+        n.to_string()
+    } else {
+        format!("+{n}")
+    }
+}
+
+fn opt_text(d: Option<Decimal>) -> String {
+    d.map_or_else(|| "n/a".to_string(), dtext)
+}
+
+/// Render a dossier view model as deterministic plain-text lines (no ANSI).
+pub fn dossier_text_lines(vm: &ResearchDossierViewModel) -> Vec<String> {
+    let mut out = Vec::new();
+    out.push(format!("{} — {}", vm.use_case_label, vm.question));
+    out.push(format!("Dossier {}", vm.dossier_id));
+    let s = &vm.seal;
+    out.push(format!(
+        "Seal: {} (actionable: {}) · receipt {} · fees {} · as of {}",
+        s.badge.label,
+        if s.actionable { "yes" } else { "no" },
+        s.receipt_id,
+        s.fee_schedule_id,
+        s.as_of_ist
+    ));
+    if !s.unavailable_capabilities.is_empty() {
+        out.push(format!(
+            "Unavailable: {}",
+            s.unavailable_capabilities.join(", ")
+        ));
+    }
+    if !s.backtest_run_ids.is_empty() {
+        out.push(format!("Backtests: {}", s.backtest_run_ids.join(", ")));
+    }
+    out.push(String::new());
+    out.push(format!("Summary: {}", vm.summary));
+    if let Some(c) = &vm.concentration {
+        out.push(format!("Concentration — {}", c.verdict.label));
+        out.extend(c.metrics.iter().map(metric_line));
+        for b in &c.sector_bars {
+            out.push(format!(
+                "  Sector {}: {} → {} ({})",
+                b.label,
+                dtext(b.before),
+                dtext(b.after),
+                signed(b.delta)
+            ));
+        }
+        out.extend(c.flags.iter().map(|f| format!("  ⚠ {}", f.label)));
+    }
+    if let Some(o) = &vm.options {
+        out.push(format!("Options — {}", o.verdict.label));
+        out.extend(o.metrics.iter().map(metric_line));
+        out.extend(o.reasons.iter().map(|r| format!("  • {r}")));
+    }
+    if let Some(sip) = &vm.sip {
+        out.push("SIP plan".to_string());
+        out.extend(sip.metrics.iter().map(metric_line));
+        out.push("  Date        Amount      Cumulative".to_string());
+        for r in &sip.installments {
+            out.push(format!(
+                "  {:<10}  {:<10}  {}",
+                r.date,
+                dtext(r.amount),
+                dtext(r.cumulative)
+            ));
+        }
+    }
+    if !vm.candidates.is_empty() {
+        out.push("Candidates".to_string());
+        for c in &vm.candidates {
+            let mut line = format!(
+                "  {} {}:{} qty {} @ {} stop {} R:R {}",
+                c.side,
+                c.exchange,
+                c.symbol,
+                dtext(c.quantity),
+                dtext(c.entry),
+                dtext(c.stop),
+                dtext(c.reward_risk)
+            );
+            if let Some(w) = c.target_weight {
+                line.push_str(&format!(" weight {}", dtext(w)));
+            }
+            if let Some(f) = c.fees_total {
+                line.push_str(&format!(" fees {}", dtext(f)));
+            }
+            out.push(line);
+            out.push(format!("    {}", c.rationale));
+            if let Some(p) = &c.payoff {
+                let be: Vec<String> = p.breakevens.iter().map(|d| dtext(*d)).collect();
+                out.push(format!(
+                    "    Payoff: breakevens [{}] max profit {} max loss {}",
+                    be.join(", "),
+                    opt_text(p.max_profit),
+                    opt_text(p.max_loss)
+                ));
+            }
+        }
+    }
+    out
+}

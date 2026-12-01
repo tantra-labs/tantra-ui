@@ -34,6 +34,29 @@ pub enum OutputFormat {
     Json,
 }
 
+/// Arguments for the `dossier` command.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DossierArgs {
+    /// List the caller's research dossiers.
+    List {
+        /// Maximum rows.
+        limit: Option<u32>,
+        /// Runtime base URL override.
+        server: Option<String>,
+        /// Output format.
+        format: OutputFormat,
+    },
+    /// Show one research dossier.
+    Show {
+        /// Dossier id.
+        id: String,
+        /// Runtime base URL override.
+        server: Option<String>,
+        /// Output format.
+        format: OutputFormat,
+    },
+}
+
 /// Missed schedule policy for jobs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum, Default)]
 pub enum MissedPolicy {
@@ -474,6 +497,8 @@ pub enum Command {
     Serve(ServeArgs),
     /// Manage autonomous scheduled jobs and approvals.
     Jobs(JobsArgs),
+    /// Inspect research dossiers from the runtime.
+    Dossier(DossierArgs),
     /// Verify a strategy file for lookahead bias and data leakage.
     Verify(VerifyArgs),
     /// Manage local semantic financial memory and distillation.
@@ -751,6 +776,11 @@ pub enum CliCommand {
         #[command(subcommand)]
         subcommand: Option<JobsSubcommand>,
     },
+    /// Inspect research dossiers (runtime /api/v2/research/dossiers).
+    Dossier {
+        #[command(subcommand)]
+        subcommand: DossierSubcommand,
+    },
     /// Verify a strategy file for lookahead bias and data leakage.
     Verify {
         /// Path to the strategy file or algorithm script to verify.
@@ -828,6 +858,34 @@ pub enum CliCommand {
     Elephant(StudyLoopArgs),
     /// Run generic Strategy Loop, Parameter Sweep, Expiry Hedge & OverlayScene export.
     StudyLoop(StudyLoopArgs),
+}
+
+/// Dossier subcommands.
+#[derive(Debug, Subcommand, Clone, PartialEq, Eq)]
+pub enum DossierSubcommand {
+    /// List the caller's research dossiers (runtime /api/v2/research/dossiers).
+    List {
+        /// Maximum rows.
+        #[arg(long)]
+        limit: Option<u32>,
+        /// Runtime base URL.
+        #[arg(long)]
+        server: Option<String>,
+        /// Output format (text or json).
+        #[arg(long, value_enum, default_value = "text")]
+        format: OutputFormat,
+    },
+    /// Show one research dossier, verified seal and projections.
+    Show {
+        /// Dossier id.
+        id: String,
+        /// Runtime base URL.
+        #[arg(long)]
+        server: Option<String>,
+        /// Output format (text or json).
+        #[arg(long, value_enum, default_value = "text")]
+        format: OutputFormat,
+    },
 }
 
 /// Jobs subcommands.
@@ -1183,6 +1241,20 @@ impl From<Cli> for CliArgs {
                 journals_dir,
                 tokens_file,
                 allow_insecure_bind,
+            }),
+            Some(CliCommand::Dossier { subcommand }) => Command::Dossier(match subcommand {
+                DossierSubcommand::List {
+                    limit,
+                    server,
+                    format,
+                } => DossierArgs::List {
+                    limit,
+                    server,
+                    format,
+                },
+                DossierSubcommand::Show { id, server, format } => {
+                    DossierArgs::Show { id, server, format }
+                }
             }),
             Some(CliCommand::Jobs { subcommand }) => Command::Jobs(match subcommand {
                 None | Some(JobsSubcommand::List) => JobsArgs::List,

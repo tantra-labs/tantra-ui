@@ -87,6 +87,8 @@ pub enum CommandOutcome {
     DoctorReport(String),
     /// A `purge` run produced a cleanup summary.
     PurgeSuccess(String),
+    /// A `dossier` command produced a report.
+    DossierReport(String),
     /// A `health` check produced a report string.
     HealthReport(String),
     /// A `strategy` command produced an outcome message.
@@ -253,6 +255,7 @@ pub fn run_with_provider(
         Command::Scan(args) => run_scan(args),
         Command::Serve(args) => run_serve(args),
         Command::Jobs(args) => run_jobs(args),
+        Command::Dossier(args) => crate::dossier::run_dossier(args),
         Command::Verify(args) => run_verify(args),
         Command::Memory(args) => run_memory(args),
         Command::Plugin(args) => run_plugin(args),
