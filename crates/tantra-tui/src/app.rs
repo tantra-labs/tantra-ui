@@ -704,8 +704,10 @@ impl TuiApp {
     }
 
     /// Open (or replace) the pane for a live research dossier update.
+    /// A new dossier opens and focuses its pane; an update to an open dossier
+    /// refreshes it in place without taking focus from the user's pane.
     pub fn apply_research_update(&mut self, u: crate::research_feed::ResearchUpdate) {
-        self.panes.open(Pane::new(
+        self.panes.upsert(Pane::new(
             u.title,
             PaneBody::Research {
                 dossier_id: u.dossier_id,

@@ -4,7 +4,7 @@
 //! dossier, builds the view model and hands a [`ResearchUpdate`] to the render
 //! loop through a bounded channel (drained each tick in `terminal.rs`).
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use futures::{SinkExt, StreamExt};
 use tantra_runtime_client::RuntimeClient;
@@ -12,9 +12,26 @@ use tantra_ui_core::{ResearchDossierViewModel, dossier_text_lines};
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
 const BACKOFF_START: Duration = Duration::from_secs(2);
 const BACKOFF_CAP: Duration = Duration::from_secs(60);
+/// A session must stay up this long before the backoff resets, so a server
+/// that accepts and immediately closes is still backed off.
+const STABLE_SESSION: Duration = Duration::from_secs(10);
+/// Research frames carry only dossier metadata; cap them like the ACP client.
+const MAX_WS_BYTES: usize = 1 << 20;
+
+/// Owns the feed task and aborts it when dropped, so every exit path of the
+/// render loop (including early `?` returns) closes the socket.
+#[derive(Debug)]
+pub struct ResearchFeed(tokio::task::JoinHandle<()>);
+
+impl Drop for ResearchFeed {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
 
 /// A rendered dossier ready to open as a pane.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,16 +95,23 @@ async fn session(
         )?;
         req.headers_mut().insert("Authorization", hv);
     }
-    let (mut ws, _) = tokio_tungstenite::connect_async(req)
+    let cfg = WebSocketConfig {
+        max_message_size: Some(MAX_WS_BYTES),
+        max_frame_size: Some(MAX_WS_BYTES),
+        ..Default::default()
+    };
+    let (mut ws, _) = tokio_tungstenite::connect_async_with_config(req, Some(cfg), false)
         .await
         .map_err(|e| e.to_string())?;
     ws.send(Message::Text(subscribe_frame()))
         .await
         .map_err(|e| e.to_string())?;
-    while let Some(msg) = ws.next().await {
-        if tx.is_closed() {
-            return Ok(false);
-        }
+    loop {
+        let msg = tokio::select! {
+            () = tx.closed() => return Ok(false),
+            m = ws.next() => m,
+        };
+        let Some(msg) = msg else { break };
         match msg {
             Ok(Message::Text(t)) => {
                 if let Some(id) = parse_research_event(&t) {
@@ -108,24 +132,34 @@ async fn session(
     Ok(true)
 }
 
-/// Spawn the reconnecting research feed task.
+/// Spawn the reconnecting research feed task; dropping the handle stops it.
 pub fn spawn_research_feed(
     base: String,
     token: Option<String>,
     tx: mpsc::Sender<Result<ResearchUpdate, String>>,
-) -> tokio::task::JoinHandle<()> {
-    tokio::spawn(async move {
+) -> ResearchFeed {
+    ResearchFeed(tokio::spawn(async move {
+        let client = match RuntimeClient::new(&base, token.clone()) {
+            Ok(c) => c,
+            Err(e) => {
+                // A bad base URL will not fix itself: report once and stop.
+                let _ = tx.send(Err(format!("runtime client: {e}"))).await;
+                return;
+            }
+        };
         let mut backoff = BACKOFF_START;
         while !tx.is_closed() {
-            if let Ok(client) = RuntimeClient::new(&base, token.clone()) {
-                match session(&client, token.as_deref(), &tx).await {
-                    Ok(false) => return,
-                    Ok(true) => backoff = BACKOFF_START,
-                    Err(_) => {}
-                }
+            let started = Instant::now();
+            match session(&client, token.as_deref(), &tx).await {
+                Ok(false) => return,
+                Ok(true) if started.elapsed() >= STABLE_SESSION => backoff = BACKOFF_START,
+                Ok(true) | Err(_) => {}
             }
-            tokio::time::sleep(backoff).await;
+            tokio::select! {
+                () = tx.closed() => return,
+                () = tokio::time::sleep(backoff) => {}
+            }
             backoff = (backoff * 2).min(BACKOFF_CAP);
         }
-    })
+    }))
 }

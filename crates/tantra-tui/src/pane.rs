@@ -118,6 +118,17 @@ impl PaneStack {
         self.active = Some(idx);
     }
 
+    /// Replace a pane with the same identity in place (keeping its scroll and
+    /// the current focus), or open it as new and activate it.
+    pub fn upsert(&mut self, pane: Pane) {
+        if let Some(i) = self.panes.iter().position(|p| p.same_identity(&pane)) {
+            let scroll = self.panes[i].scroll;
+            self.panes[i] = Pane { scroll, ..pane };
+            return;
+        }
+        self.open(pane);
+    }
+
     /// The active pane.
     pub fn active(&self) -> Option<&Pane> {
         self.active.and_then(|i| self.panes.get(i))

@@ -127,7 +127,8 @@ async fn run_loop(
     sync_models(app, &client);
 
     let (rs_tx, mut rs_rx) = mpsc::channel(8);
-    let research_task = crate::research_feed::spawn_research_feed(
+    // Aborted on drop, so every return path below closes the feed socket.
+    let _research_feed = crate::research_feed::spawn_research_feed(
         app.runtime_base.clone(),
         runtime_token.clone(),
         rs_tx,
@@ -261,8 +262,6 @@ async fn run_loop(
             }
         }
     }
-    research_task.abort();
-
     Ok(())
 }
 

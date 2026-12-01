@@ -83,3 +83,30 @@ fn apply_error_pushes_system_message() {
     assert_eq!(m.role, AgentRole::System);
     assert!(m.text.contains("Research feed: boom"));
 }
+
+#[test]
+fn update_to_open_dossier_keeps_user_focus() {
+    let mut app = TuiApp::new();
+    app.apply_research_update(update("d1", "first"));
+    app.panes
+        .open(Pane::new("Notes", PaneBody::Info { lines: vec![] }));
+    app.apply_research_update(update("d1", "second"));
+
+    let active = app.panes.active().map(|p| p.title.clone());
+    assert_eq!(active.as_deref(), Some("Notes"));
+    app.panes.prev();
+    match app.panes.active().map(|p| &p.body) {
+        Some(PaneBody::Research { lines, .. }) => assert_eq!(lines, &vec!["second".to_string()]),
+        other => panic!("expected the refreshed research pane, got {other:?}"),
+    }
+}
+
+#[test]
+fn new_dossier_takes_focus() {
+    let mut app = TuiApp::new();
+    app.panes
+        .open(Pane::new("Notes", PaneBody::Info { lines: vec![] }));
+    app.apply_research_update(update("d2", "x"));
+    let active = app.panes.active().map(|p| p.title.clone());
+    assert_eq!(active.as_deref(), Some("Research · d2"));
+}
