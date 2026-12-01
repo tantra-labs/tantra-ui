@@ -38,7 +38,6 @@ tantra-agent-acp = { path = "../tantra-agent/crates/tantra-agent-acp" }
 agent-client-protocol = "=5.0.0"
 tantra-agent-chat-tools = { path = "../tantra-agent/crates/tantra-agent-chat-tools" }
 tantra-agent-llm = { path = "../tantra-agent/crates/tantra-agent-llm" }
-tantra-agent-prompt = { path = "../tantra-agent/crates/tantra-agent-prompt" }
 # Runtime jobs/journal wiring for the CLI (`tantra jobs *` — PLAN-0001 Stage 4).
 # Native binaries only: these crates pull tokio/sqlx and must never leak into
 # the WASM modules (see migration-guide.md §2).
