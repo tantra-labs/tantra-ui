@@ -7,17 +7,18 @@ Every gap filed in this repo, newest last. See
 
 | # | Title | Area |
 | :--- | :--- | :--- |
-| [0008](0008-synthetic-bars-in-run-tune-suggest.md) | Synthetic sine-wave bars drive strategy run/tune/suggest (high) | `tantra-ui-core` strategy |
 | [0009](0009-tui-panic-guard-and-async-loop.md) | TUI never restores terminal on panic; blocking network awaits (medium) | `tantra-tui` |
 | [0010](0010-state-dir-and-boot-recover.md) | Serve state CWD-relative; boot recovery on every command (medium) | `tantra-cli` |
 | [0011](0011-ui-core-purity.md) | `tantra-ui-core` not pure: fs, clock, floats (medium) | `tantra-ui-core` |
 | [0012](0012-deduplicate-ui-core-sizing-fees-and-add-dossier-primitives.md) | `tantra-ui-core` duplicates sizing/fee math and lacks WASM/TUI `ResearchDossier` & option-payoff primitives (high; plan `0012`, root plan `0024`) | `tantra-ui-core`, `tantra-ui-charts`, `tantra-tui`, `tantra-cli` |
 | [0013](0013-serve-approval-queue-flag.md) | `tantra serve` has no flag to enable the runtime order approval queue (medium; consumer `tantra-ui-web` gap 0088) | `tantra-cli` |
+| [0014](0014-ask-backtest-python-synthetic-bars.md) | `tantra ask` backtest queries shell out to a generated Python script on `synthetic_bars` (high; root gap 0012) | `tantra-cli` `backtest_gen.rs` |
 
 ## Closed
 
 | # | Title | Area | Resolution |
 | :--- | :--- | :--- | :--- |
+| 0008 | Synthetic sine-wave bars drove strategy run/tune/suggest | `tantra-ui-core` strategy, `tantra-cli`, `tantra-tui` | Closed 2026-12-03 `7d9fa39`: entry points take real bars + `as_of` (min 30 bars, else "market bars unavailable"), CLI/TUI fetch daily bars from the runtime (`--server`), real equity curve; generator only in `tests/`. Sharpe/DSR float maths moved to [0011](0011-ui-core-purity.md); ask-path Python backtest is [0014](0014-ask-backtest-python-synthetic-bars.md). Root gap 0012. |
 | 0007 | Charts lack level-line / zone-band / marker / entry-SL-TSL line primitives (EE+ Strategy Studio) | `tantra-ui-charts` | Closed 2026-11-17 (T12.9, `f597915`): `LevelLine` (`price_to_row` mapping), `ZoneBand` (`overlaps`/`y_rows`), `SignalMarker` (`anchor`, `MarkerSide`/`MarkerKind`), `StopLine` (`update` re-render path + `previous_price`) geometry primitives in `crates/tantra-ui-charts`; `GeometryError::InvalidGeometry`; wasm32 green. Tests `levels_test`/`zones_test`/`markers_test`/`stops_test` (28). Follow-on (ui plan 0006): the Strategy Studio view layer consuming these primitives. |
 | 0001 | CLI `scan` was `NotWired`; wired to canonical screener | `tantra-cli` runner | Implemented via `crates/tantra-cli/src/scan.rs` + `runner.rs` (`CommandOutcome::ScanResults`); tests in `crates/tantra-cli/tests/unit_tests.rs`. Gap doc removed (implemented). |
 | 0002 | Job `trades.json` wrote aggregates only; no per-trade rows | `tantra-ui-core` strategy | `BacktestReport.trades: Vec<TradeRow>` + `simulate_strategy` row emission; `jobs_runtime.rs` journals the row list; tests in `crates/tantra-ui-core/tests/strategy_primitives_test.rs`. Gap doc removed (implemented). |

@@ -13,7 +13,7 @@ Non-goals: module moves in `scene_projector.rs`/`app.rs` splits and the runtimes
 
 | Gap | Title | Kind | Severity |
 |---|---|---|---|
-| [0008](../gaps/0008-synthetic-bars-in-run-tune-suggest.md) | Synthetic sine-wave bars drive strategy run/tune/suggest | design-flaw | high |
+| ~~0008~~ (closed `7d9fa39`) | Synthetic sine-wave bars drive strategy run/tune/suggest | design-flaw | high |
 | [0009](../gaps/0009-tui-panic-guard-and-async-loop.md) | TUI never restores the terminal on panic; input blocks on network awaits | design-flaw | medium |
 | [0010](../gaps/0010-state-dir-and-boot-recover.md) | Serve state defaults CWD-relative; recovery sweep on every invocation | deployment | medium |
 | [0011](../gaps/0011-ui-core-purity.md) | `tantra-ui-core` not pure: fs, clock, floats | design-flaw | medium |
@@ -34,7 +34,7 @@ Plan-only items (no standalone gap doc):
 
 ### Phase A — Honesty and terminal safety (quick, low risk)
 
-1. Gap 0008: route run/tune/suggest through `tantra-runtime-client` backtests or an explicit `bars` argument; move the generator to `tests/`; inject `now`.
+1. ~~Gap 0008~~ (closed `7d9fa39`; follow-up [0014](../gaps/0014-ask-backtest-python-synthetic-bars.md)): route run/tune/suggest through `tantra-runtime-client` backtests or an explicit `bars` argument; move the generator to `tests/`; inject `now`.
 2. Gap 0009: `TerminalGuard` + panic hook; spawn network awaits; `EventStream` in `tokio::select!`.
 3. Gap 0011: `Decimal::from_str` parsing in `backtest_gen.rs`; `StrategySource` port; wasm32 CI check.
 4. Gap 0010: absolute `$TANTRA_HOME/state` default; error when no home resolves; `boot_recover` only for `jobs`/`tools`.
