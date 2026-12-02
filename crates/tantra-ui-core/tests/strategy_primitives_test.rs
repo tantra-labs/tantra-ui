@@ -1,4 +1,7 @@
+mod common;
+
 use chrono::Utc;
+use common::synthetic_test_bars;
 use rust_decimal::Decimal;
 use tantra_core::{
     Exchange, FeeEstimateRequest, FeeProduct, FeeSchedulePort, InstrumentId, InstrumentKind,
@@ -102,8 +105,10 @@ fn test_generate_trade_suggestion_uses_canonical_fees() {
     let s = StrategyBridge::generate_trade_suggestion(
         &name,
         "NSE:RELIANCE",
+        &synthetic_test_bars("NSE:RELIANCE", 120),
         Decimal::new(1_000_000, 0),
         Decimal::new(1, 0),
+        Utc::now(),
     )
     .unwrap();
     let c = &s.statutory_charges;
@@ -164,8 +169,10 @@ fn run_backtest_emits_per_trade_rows() {
     let report = StrategyBridge::run_backtest(
         "buy_and_hold",
         "NSE:RELIANCE-EQ",
+        &synthetic_test_bars("NSE:RELIANCE-EQ", 120),
         None,
         Decimal::new(1_000_000, 0),
+        Utc::now(),
     )
     .unwrap();
 
@@ -196,8 +203,10 @@ fn run_backtest_trade_rows_are_decimal_only() {
     let report = StrategyBridge::run_backtest(
         "buy_and_hold",
         "NSE:NIFTY50-INDEX",
+        &synthetic_test_bars("NSE:NIFTY50-INDEX", 120),
         None,
         Decimal::new(500_000, 0),
+        Utc::now(),
     )
     .unwrap();
 
@@ -215,15 +224,71 @@ fn run_backtest_trade_rows_are_decimal_only() {
 }
 
 #[test]
-fn run_backtest_no_trades_when_flat() {
-    // A tiny bar count below the simulator floor yields zero trades and zero rows.
-    let report = StrategyBridge::run_backtest(
+fn short_bar_history_is_rejected() {
+    let bars = synthetic_test_bars("NSE:RELIANCE-EQ", 29);
+    let err = StrategyBridge::run_backtest(
         "sma_crossover",
         "NSE:RELIANCE-EQ",
+        &bars,
         None,
         Decimal::new(1_000_000, 0),
+        Utc::now(),
+    )
+    .unwrap_err();
+    assert!(err.contains("market bars unavailable"), "{err}");
+    let err = StrategyBridge::tune_strategy(
+        "sma_crossover",
+        "NSE:RELIANCE-EQ",
+        &[],
+        Decimal::new(1_000_000, 0),
+        "sharpe",
+        Utc::now(),
+    )
+    .unwrap_err();
+    assert!(err.contains("market bars unavailable"), "{err}");
+}
+
+#[test]
+fn trade_suggestion_timestamp_is_injected_as_of() {
+    let as_of = chrono::TimeZone::with_ymd_and_hms(&Utc, 2026, 1, 2, 3, 4, 5).unwrap();
+    let s = StrategyBridge::generate_trade_suggestion(
+        "sma_crossover",
+        "NSE:RELIANCE",
+        &synthetic_test_bars("NSE:RELIANCE", 120),
+        Decimal::new(1_000_000, 0),
+        Decimal::new(1, 0),
+        as_of,
+    )
+    .unwrap();
+    assert_eq!(s.timestamp, as_of);
+}
+
+#[test]
+fn equity_curve_is_real_normalized_series() {
+    let bars = synthetic_test_bars("NSE:RELIANCE-EQ", 120);
+    let capital = Decimal::new(1_000_000, 0);
+    let (report, curve) = StrategyBridge::run_backtest_with_curve(
+        "buy_and_hold",
+        "NSE:RELIANCE-EQ",
+        &bars,
+        None,
+        capital,
+        Utc::now(),
+    )
+    .unwrap();
+
+    // One initial point plus at most one point per bar and a final close-out.
+    assert!(
+        curve.len() >= 2 && curve.len() <= bars.len() + 2,
+        "{}",
+        curve.len()
     );
-    // `run_backtest` always generates 120 bars, so this path still trades.
-    // The empty case is exercised via `simulate_strategy` directly below.
-    let _ = report;
+    assert!(curve.iter().all(|v| *v <= 100));
+    assert!(curve.contains(&100) && curve.contains(&0));
+    let (first, last) = (curve[0], curve[curve.len() - 1]);
+    if report.final_equity > capital {
+        assert!(last >= first, "first={first} last={last}");
+    } else if report.final_equity < capital {
+        assert!(last <= first, "first={first} last={last}");
+    }
 }

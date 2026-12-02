@@ -427,6 +427,9 @@ pub struct StrategyRunArgs {
     /// Capital allocated for backtest (INR).
     #[arg(long, default_value = "1000000")]
     pub capital: rust_decimal::Decimal,
+    /// Runtime REST base URL for daily bars; defaults to the configured runtime or http://127.0.0.1:8000.
+    #[arg(long)]
+    pub server: Option<String>,
     /// Output format (text or json).
     #[arg(long, value_enum, default_value = "text")]
     pub format: OutputFormat,
@@ -446,6 +449,9 @@ pub struct StrategyTuneArgs {
     /// Capital allocated for evaluation (INR).
     #[arg(long, default_value = "1000000")]
     pub capital: rust_decimal::Decimal,
+    /// Runtime REST base URL for daily bars; defaults to the configured runtime or http://127.0.0.1:8000.
+    #[arg(long)]
+    pub server: Option<String>,
     /// Output format (text or json).
     #[arg(long, value_enum, default_value = "text")]
     pub format: OutputFormat,
@@ -465,6 +471,9 @@ pub struct StrategySuggestArgs {
     /// Percentage of account risked on trade (e.g. 1.0 for 1%).
     #[arg(long, default_value = "1.0")]
     pub risk_pct: rust_decimal::Decimal,
+    /// Runtime REST base URL for daily bars; defaults to the configured runtime or http://127.0.0.1:8000.
+    #[arg(long)]
+    pub server: Option<String>,
     /// Output format (text or json).
     #[arg(long, value_enum, default_value = "text")]
     pub format: OutputFormat,
@@ -1145,6 +1154,9 @@ pub enum StrategySubcommand {
         /// Allocated capital.
         #[arg(long, default_value = "1000000")]
         capital: rust_decimal::Decimal,
+        /// Runtime REST base URL for daily bars; defaults to the configured runtime or http://127.0.0.1:8000.
+        #[arg(long)]
+        server: Option<String>,
         /// Output format.
         #[arg(long, value_enum, default_value = "text")]
         format: OutputFormat,
@@ -1162,6 +1174,9 @@ pub enum StrategySubcommand {
         /// Allocated capital.
         #[arg(long, default_value = "1000000")]
         capital: rust_decimal::Decimal,
+        /// Runtime REST base URL for daily bars; defaults to the configured runtime or http://127.0.0.1:8000.
+        #[arg(long)]
+        server: Option<String>,
         /// Output format.
         #[arg(long, value_enum, default_value = "text")]
         format: OutputFormat,
@@ -1179,6 +1194,9 @@ pub enum StrategySubcommand {
         /// Percentage of account to risk (e.g. 1.0 for 1%).
         #[arg(long, default_value = "1.0")]
         risk_pct: rust_decimal::Decimal,
+        /// Runtime REST base URL for daily bars; defaults to the configured runtime or http://127.0.0.1:8000.
+        #[arg(long)]
+        server: Option<String>,
         /// Output format.
         #[arg(long, value_enum, default_value = "text")]
         format: OutputFormat,
@@ -1365,12 +1383,14 @@ impl From<Cli> for CliArgs {
                     symbol,
                     params,
                     capital,
+                    server,
                     format,
                 }) => StrategyArgs::Run(StrategyRunArgs {
                     name,
                     symbol,
                     params,
                     capital,
+                    server,
                     format,
                 }),
                 Some(StrategySubcommand::Tune {
@@ -1378,12 +1398,14 @@ impl From<Cli> for CliArgs {
                     symbol,
                     metric,
                     capital,
+                    server,
                     format,
                 }) => StrategyArgs::Tune(StrategyTuneArgs {
                     name,
                     symbol,
                     metric,
                     capital,
+                    server,
                     format,
                 }),
                 Some(StrategySubcommand::Suggest {
@@ -1391,12 +1413,14 @@ impl From<Cli> for CliArgs {
                     symbol,
                     capital,
                     risk_pct,
+                    server,
                     format,
                 }) => StrategyArgs::Suggest(StrategySuggestArgs {
                     name,
                     symbol,
                     capital,
                     risk_pct,
+                    server,
                     format,
                 }),
             }),

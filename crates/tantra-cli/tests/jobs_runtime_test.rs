@@ -3,7 +3,10 @@
 //!
 //! All tests run in isolated `TempDir` homes; nothing touches `~/.tantra`.
 
+mod common;
+
 use std::path::Path;
+use std::sync::Arc;
 
 use chrono::{Duration, Utc};
 use rust_decimal::Decimal;
@@ -19,6 +22,13 @@ use tantra_runtime_api_rest::FileJournalWriter;
 use tantra_runtime_jobs::{
     BoundedWorkerPool, FileJobRegistry, JobStatus, MissedPolicy, WorkerPoolConfig,
 };
+
+/// Opens a jobs runtime whose bar fetcher is the fixture (no runtime needed).
+fn open_runtime(home: &Path) -> JobsRuntime {
+    JobsRuntime::open(home)
+        .unwrap()
+        .with_bar_fetcher(common::fixture_fetcher())
+}
 
 fn temp_home() -> TempDir {
     TempDir::new().unwrap()
@@ -77,7 +87,7 @@ fn event_types(dir: &std::path::Path) -> Vec<String> {
 fn add_run_tick_and_journal_roundtrip() {
     let temp = temp_home();
     let home = temp.path().to_path_buf();
-    let runtime = JobsRuntime::open(&home).unwrap();
+    let runtime = open_runtime(&home);
     let spec = runtime
         .add(&add_request(
             "Scan momentum breaks in nifty midcaps",
@@ -168,7 +178,7 @@ fn add_run_tick_and_journal_roundtrip() {
 fn once_job_completes_and_next_tick_skips() {
     let temp = temp_home();
     let home = temp.path().to_path_buf();
-    let runtime = JobsRuntime::open(&home).unwrap();
+    let runtime = open_runtime(&home);
     let mut req = add_request("Sweep the universe once", Some("* * * * *"));
     req.once = true;
     let spec = runtime.add(&req).unwrap();
@@ -191,7 +201,7 @@ fn once_job_completes_and_next_tick_skips() {
 #[test]
 fn failed_strategy_run_journals_failure() {
     let temp = temp_home();
-    let runtime = JobsRuntime::open(temp.path()).unwrap();
+    let runtime = open_runtime(temp.path());
     let mut req = add_request("Bad strategy run", None);
     req.strategy = Some("no_such_strategy".into());
     let spec = runtime.add(&req).unwrap();
@@ -216,7 +226,7 @@ fn failed_strategy_run_journals_failure() {
 #[test]
 fn run_refusals_for_missing_payload_paused_and_completed() {
     let temp = temp_home();
-    let runtime = JobsRuntime::open(temp.path()).unwrap();
+    let runtime = open_runtime(temp.path());
 
     // Goal-only job: no executable payload.
     let mut req = add_request("Research only", None);
@@ -256,7 +266,7 @@ fn run_refusals_for_missing_payload_paused_and_completed() {
 #[test]
 fn budget_breach_routes_to_approvals_and_refuses() {
     let temp = temp_home();
-    let runtime = JobsRuntime::open(temp.path()).unwrap();
+    let runtime = open_runtime(temp.path());
     let mut req = add_request("Tiny tool budget", None);
     req.max_tool_calls = Some(0);
     let spec = runtime.add(&req).unwrap();
@@ -289,7 +299,7 @@ fn budget_breach_routes_to_approvals_and_refuses() {
 fn manual_approval_policy_gates_every_run() {
     let temp = temp_home();
     let home = temp.path().to_path_buf();
-    let runtime = JobsRuntime::open(&home).unwrap();
+    let runtime = open_runtime(&home);
     let mut req = add_request("Human in the loop", Some("* * * * *"));
     req.approval_manual = true;
     let spec = runtime.add(&req).unwrap();
@@ -383,7 +393,8 @@ fn saturated_pool_refuses_run_without_journal() {
 fn agent_tool_calls_journal_tool_runs() {
     let temp = temp_home();
     let home = temp.path().to_path_buf();
-    let runner = StrategyBridgeRunner::with_journal_home(home.clone());
+    let runner = StrategyBridgeRunner::with_journal_home(home.clone())
+        .with_bar_source(Arc::new(common::FixtureBars));
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -500,7 +511,7 @@ fn legacy_jobs_json_is_archived_and_registry_recovers() {
     )
     .unwrap();
 
-    let runtime = JobsRuntime::open(&home).unwrap();
+    let runtime = open_runtime(&home);
     runtime
         .add(&add_request("Created after migration", None))
         .unwrap();
@@ -514,7 +525,7 @@ fn legacy_jobs_json_is_archived_and_registry_recovers() {
 #[test]
 fn resolve_job_accepts_prefixes_and_rejects_ambiguity() {
     let temp = temp_home();
-    let runtime = JobsRuntime::open(temp.path()).unwrap();
+    let runtime = open_runtime(temp.path());
     let only = runtime.add(&add_request("Unique job", None)).unwrap();
     let resolved = runtime.resolve_job(&short_id(&only)).unwrap();
     assert_eq!(resolved.id, only.id);

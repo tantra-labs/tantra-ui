@@ -3,13 +3,15 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, VecDeque};
 use tantra_agent_core::DisplayBlock;
 use tantra_core::signals::PositionIntent;
 use tantra_ui_core::algos::AlgoStatus;
 use tantra_ui_core::charts::scene::SceneLayerGroup;
 use tantra_ui_core::ee::ee_seed_positions;
 use tantra_ui_core::strategy::{
-    BacktestReport, OptimizationResult, StrategyBridge, StrategyDescriptor, TradeSuggestion,
+    BacktestReport, MarketBar, OptimizationResult, StrategyBridge, StrategyDescriptor,
+    TradeSuggestion,
 };
 use tantra_ui_core::{
     StrategyLoopConfig, StrategyLoopViewModel, evaluate_offline_strategy_loop, format_signed_r,
@@ -440,6 +442,37 @@ pub const COMMAND_GROUPS: &[(&str, &[&str])] = &[
     ),
 ];
 
+/// Cap on cached per-symbol bar series.
+const STRATEGY_BARS_CAP: usize = 16;
+
+/// Which strategy action is waiting for bars.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StrategyActionKind {
+    Run,
+    Tune,
+    Suggest,
+}
+
+impl StrategyActionKind {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Run => "Backtest",
+            Self::Tune => "Tune",
+            Self::Suggest => "Suggest",
+        }
+    }
+}
+
+const PENDING_STRATEGY_CAP: usize = 4;
+
+/// A strategy action queued until its symbol's bars arrive.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingStrategyAction {
+    pub kind: StrategyActionKind,
+    pub strategy: String,
+    pub symbol: String,
+}
+
 /// The terminal application state.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TuiApp {
@@ -503,6 +536,12 @@ pub struct TuiApp {
     pub optimization_result: Option<OptimizationResult>,
     /// Optimal trade suggestion card for Backtest tab.
     pub trade_suggestion: Option<TradeSuggestion>,
+    /// Daily bars fetched from the runtime, keyed by symbol (capped).
+    pub strategy_bars: BTreeMap<String, Vec<MarketBar>>,
+    /// Strategy action waiting for its symbol's bars.
+    pub pending_strategy: VecDeque<PendingStrategyAction>,
+    /// Symbol whose daily bars the event loop should fetch next.
+    pub bars_request: VecDeque<String>,
     /// EE+ positioning intents for the Portfolio-tab positioning panel (ui
     /// plan 0006 Phase 4); seeded until the live level-map/signals endpoints.
     pub ee_positions: Vec<PositionIntent>,
@@ -544,40 +583,6 @@ impl TuiApp {
             });
         }
 
-        let mut backtest_report = None;
-        let mut backtest_equity_curve = Vec::new();
-        let mut optimization_result = None;
-        let mut trade_suggestion = None;
-
-        if let Some(first) = algos.first() {
-            let strat_name = &first.descriptor.id;
-            let symbol = first
-                .descriptor
-                .target_instruments
-                .first()
-                .cloned()
-                .unwrap_or_else(|| "NSE:NIFTY50-INDEX".to_string());
-            let capital = Decimal::new(1000000, 0);
-
-            if let Ok((rep, curve)) =
-                StrategyBridge::run_backtest_with_curve(strat_name, &symbol, None, capital)
-            {
-                backtest_report = Some(rep);
-                backtest_equity_curve = curve;
-            }
-            if let Ok(opt) = StrategyBridge::tune_strategy(strat_name, &symbol, capital, "sharpe") {
-                optimization_result = Some(opt);
-            }
-            if let Ok(sugg) = StrategyBridge::generate_trade_suggestion(
-                strat_name,
-                &symbol,
-                capital,
-                Decimal::new(10, 1),
-            ) {
-                trade_suggestion = Some(sugg);
-            }
-        }
-
         Self {
             active_tab: ActiveTab::AgentChat,
             should_quit: false,
@@ -605,10 +610,13 @@ impl TuiApp {
             theme: "dark".to_string(),
             algos,
             selected_algo_index: 0,
-            backtest_report,
-            backtest_equity_curve,
-            optimization_result,
-            trade_suggestion,
+            backtest_report: None,
+            backtest_equity_curve: Vec::new(),
+            optimization_result: None,
+            trade_suggestion: None,
+            strategy_bars: BTreeMap::new(),
+            pending_strategy: VecDeque::new(),
+            bars_request: VecDeque::new(),
             ee_positions: ee_seed_positions(),
             strategy_lab: StrategyLabState::new(),
             tick: 0,
@@ -1898,8 +1906,7 @@ impl TuiApp {
         }
     }
 
-    /// Run backtest for given strategy (or selected) and update Backtest tab state.
-    pub fn run_backtest_for_strategy(&mut self, strategy_name: &str) -> Result<String, String> {
+    fn resolve_strategy_target(&self, strategy_name: &str) -> (String, String) {
         let name = if strategy_name.trim().is_empty() {
             self.selected_algo()
                 .map(|a| a.descriptor.id.clone())
@@ -1907,110 +1914,186 @@ impl TuiApp {
         } else {
             strategy_name.trim().to_string()
         };
-
         let symbol = self
             .algos
             .iter()
             .find(|a| a.descriptor.id.eq_ignore_ascii_case(&name))
             .and_then(|a| a.descriptor.target_instruments.first().cloned())
             .unwrap_or_else(|| "NSE:NIFTY50-INDEX".to_string());
+        (name, symbol)
+    }
 
-        let capital = Decimal::new(1000000, 0);
-        let (report, curve) =
-            StrategyBridge::run_backtest_with_curve(&name, &symbol, None, capital)?;
-
-        let pnl_sign = if report.net_pnl >= Decimal::ZERO {
-            "+"
-        } else {
-            ""
+    /// Compute now if bars for the symbol are cached; otherwise queue a fetch.
+    fn dispatch_strategy_action(
+        &mut self,
+        kind: StrategyActionKind,
+        strategy_name: &str,
+    ) -> Result<String, String> {
+        let (strategy, symbol) = self.resolve_strategy_target(strategy_name);
+        let action = PendingStrategyAction {
+            kind,
+            strategy,
+            symbol: symbol.clone(),
         };
-        let msg = format!(
-            "Executed backtest for '{name}' on {symbol}: Net PnL {pnl_sign}₹{:.2} ({:+.2}%), Sharpe {:.2}, Max DD {:.2}%.",
-            report.net_pnl, report.total_return_pct, report.sharpe_ratio, report.max_drawdown_pct
-        );
+        if let Some(bars) = self.strategy_bars.get(&symbol).cloned() {
+            return self.run_strategy_action(&action, &bars);
+        }
+        if self.pending_strategy.len() >= PENDING_STRATEGY_CAP
+            && let Some(dropped) = self.pending_strategy.pop_front()
+        {
+            self.chat.push(AgentMessage::new(
+                AgentRole::System,
+                format!(
+                    "Dropped queued {} for {}: too many pending strategy requests",
+                    dropped.kind.label(),
+                    dropped.symbol
+                ),
+            ));
+        }
+        self.pending_strategy.push_back(action);
+        if !self.bars_request.contains(&symbol) {
+            self.bars_request.push_back(symbol.clone());
+        }
+        Ok(format!(
+            "Fetching daily bars for {symbol} from the runtime…"
+        ))
+    }
 
-        self.backtest_report = Some(report);
-        self.backtest_equity_curve = curve;
-        self.active_tab = ActiveTab::Backtest;
-
-        Ok(msg)
+    /// Run backtest for given strategy (or selected) and update Backtest tab state.
+    pub fn run_backtest_for_strategy(&mut self, strategy_name: &str) -> Result<String, String> {
+        self.dispatch_strategy_action(StrategyActionKind::Run, strategy_name)
     }
 
     /// Tune given strategy (or selected) and update Backtest tab state.
     pub fn tune_for_strategy(&mut self, strategy_name: &str) -> Result<String, String> {
-        let name = if strategy_name.trim().is_empty() {
-            self.selected_algo()
-                .map(|a| a.descriptor.id.clone())
-                .unwrap_or_else(|| "turtle_breakout".to_string())
-        } else {
-            strategy_name.trim().to_string()
-        };
-
-        let symbol = self
-            .algos
-            .iter()
-            .find(|a| a.descriptor.id.eq_ignore_ascii_case(&name))
-            .and_then(|a| a.descriptor.target_instruments.first().cloned())
-            .unwrap_or_else(|| "NSE:NIFTY50-INDEX".to_string());
-
-        let capital = Decimal::new(1000000, 0);
-        let opt = StrategyBridge::tune_strategy(&name, &symbol, capital, "sharpe")?;
-
-        let (report, curve) = StrategyBridge::run_backtest_with_curve(
-            &name,
-            &symbol,
-            Some(&opt.tuned_params),
-            capital,
-        )?;
-
-        let dsr_pct = (opt.deflated_sharpe * Decimal::new(100, 0)).round_dp(2);
-        let msg = format!(
-            "Tuned parameters for '{name}' on {symbol}: Sharpe improved from {:.2} to {:.2} (DSR: {}% confidence, {}).",
-            opt.default_sharpe, opt.tuned_sharpe, dsr_pct, opt.overfitting_verdict
-        );
-
-        self.optimization_result = Some(opt);
-        self.backtest_report = Some(report);
-        self.backtest_equity_curve = curve;
-        self.active_tab = ActiveTab::Backtest;
-
-        Ok(msg)
+        self.dispatch_strategy_action(StrategyActionKind::Tune, strategy_name)
     }
 
     /// Generate optimal trade suggestion for given strategy (or selected).
     pub fn suggest_for_strategy(&mut self, strategy_name: &str) -> Result<String, String> {
-        let name = if strategy_name.trim().is_empty() {
-            self.selected_algo()
-                .map(|a| a.descriptor.id.clone())
-                .unwrap_or_else(|| "turtle_breakout".to_string())
-        } else {
-            strategy_name.trim().to_string()
-        };
+        self.dispatch_strategy_action(StrategyActionKind::Suggest, strategy_name)
+    }
 
-        let symbol = self
-            .algos
-            .iter()
-            .find(|a| a.descriptor.id.eq_ignore_ascii_case(&name))
-            .and_then(|a| a.descriptor.target_instruments.first().cloned())
-            .unwrap_or_else(|| "NSE:NIFTY50-INDEX".to_string());
+    /// Take the symbol whose daily bars should be fetched (once).
+    pub fn take_bars_request(&mut self) -> Option<String> {
+        self.bars_request.pop_front()
+    }
 
+    /// Apply fetched bars (or a fetch error) and finish any pending action.
+    pub fn apply_strategy_bars(&mut self, symbol: String, result: Result<Vec<MarketBar>, String>) {
+        let (pending, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut self.pending_strategy)
+            .into_iter()
+            .partition(|p| p.symbol == symbol);
+        self.pending_strategy = rest.into();
+        match result {
+            Ok(bars) => {
+                if !self.strategy_bars.contains_key(&symbol)
+                    && self.strategy_bars.len() >= STRATEGY_BARS_CAP
+                    && let Some(old) = self.strategy_bars.keys().next().cloned()
+                {
+                    self.strategy_bars.remove(&old);
+                }
+                self.strategy_bars.insert(symbol.clone(), bars.clone());
+                for action in pending {
+                    match self.run_strategy_action(&action, &bars) {
+                        Ok(msg) => {
+                            self.chat.push(AgentMessage::new(AgentRole::System, msg));
+                            self.open_backtest_pane();
+                        }
+                        Err(err) => {
+                            let label = action.kind.label();
+                            self.chat.push(AgentMessage::new(
+                                AgentRole::System,
+                                format!("{label} error: {err}"),
+                            ));
+                        }
+                    }
+                }
+            }
+            Err(err) => {
+                // Only this symbol's actions were removed from the queue above.
+                self.chat.push(AgentMessage::new(
+                    AgentRole::System,
+                    format!(
+                        "Market bars unavailable for {symbol}: {err} — strategy results need real bars from the runtime."
+                    ),
+                ));
+            }
+        }
+    }
+
+    fn run_strategy_action(
+        &mut self,
+        action: &PendingStrategyAction,
+        bars: &[MarketBar],
+    ) -> Result<String, String> {
+        let name = action.strategy.as_str();
+        let symbol = action.symbol.as_str();
         let capital = Decimal::new(1000000, 0);
-        let risk_pct = Decimal::new(10, 1);
-        let sugg = StrategyBridge::generate_trade_suggestion(&name, &symbol, capital, risk_pct)?;
-
-        let msg = format!(
-            "Optimal trade suggestion for '{name}' on {symbol}: {} at ₹{:.2} (SL: ₹{:.2}, T1: ₹{:.2}, Size: {} units).",
-            sugg.signal.bias.as_str(),
-            sugg.signal.entry_price,
-            sugg.signal.stop_loss,
-            sugg.signal.target_1,
-            sugg.sizing.quantity
-        );
-
-        self.trade_suggestion = Some(sugg);
-        self.active_tab = ActiveTab::Backtest;
-
-        Ok(msg)
+        // Application boundary: the only place wall-clock time enters.
+        let as_of = chrono::Utc::now();
+        match action.kind {
+            StrategyActionKind::Run => {
+                let (report, curve) = StrategyBridge::run_backtest_with_curve(
+                    name, symbol, bars, None, capital, as_of,
+                )?;
+                let pnl_sign = if report.net_pnl >= Decimal::ZERO {
+                    "+"
+                } else {
+                    ""
+                };
+                let msg = format!(
+                    "Executed backtest for '{name}' on {symbol}: Net PnL {pnl_sign}₹{:.2} ({:+.2}%), Sharpe {:.2}, Max DD {:.2}%.",
+                    report.net_pnl,
+                    report.total_return_pct,
+                    report.sharpe_ratio,
+                    report.max_drawdown_pct
+                );
+                self.backtest_report = Some(report);
+                self.backtest_equity_curve = curve;
+                self.active_tab = ActiveTab::Backtest;
+                Ok(msg)
+            }
+            StrategyActionKind::Tune => {
+                let opt =
+                    StrategyBridge::tune_strategy(name, symbol, bars, capital, "sharpe", as_of)?;
+                let (report, curve) = StrategyBridge::run_backtest_with_curve(
+                    name,
+                    symbol,
+                    bars,
+                    Some(&opt.tuned_params),
+                    capital,
+                    as_of,
+                )?;
+                let dsr_pct = (opt.deflated_sharpe * Decimal::new(100, 0)).round_dp(2);
+                let msg = format!(
+                    "Tuned parameters for '{name}' on {symbol}: Sharpe improved from {:.2} to {:.2} (DSR: {}% confidence, {}).",
+                    opt.default_sharpe, opt.tuned_sharpe, dsr_pct, opt.overfitting_verdict
+                );
+                self.optimization_result = Some(opt);
+                self.backtest_report = Some(report);
+                self.backtest_equity_curve = curve;
+                self.active_tab = ActiveTab::Backtest;
+                Ok(msg)
+            }
+            StrategyActionKind::Suggest => {
+                let risk_pct = Decimal::new(10, 1);
+                let sugg = StrategyBridge::generate_trade_suggestion(
+                    name, symbol, bars, capital, risk_pct, as_of,
+                )?;
+                let msg = format!(
+                    "Optimal trade suggestion for '{name}' on {symbol}: {} at ₹{:.2} (SL: ₹{:.2}, T1: ₹{:.2}, Size: {} units).",
+                    sugg.signal.bias.as_str(),
+                    sugg.signal.entry_price,
+                    sugg.signal.stop_loss,
+                    sugg.signal.target_1,
+                    sugg.sizing.quantity
+                );
+                self.trade_suggestion = Some(sugg);
+                self.active_tab = ActiveTab::Backtest;
+                Ok(msg)
+            }
+        }
     }
 
     /// Step the active hint cursor in `StrategyLab` by `delta` (`-1` or `+1`).

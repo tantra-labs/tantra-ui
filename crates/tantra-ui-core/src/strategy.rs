@@ -820,54 +820,27 @@ impl StrategyBridge {
             .find(|s| s.id.eq_ignore_ascii_case(name) || s.name.eq_ignore_ascii_case(name))
     }
 
-    /// Generates realistic benchmark market bars for evaluation.
-    pub fn generate_market_bars(symbol: &str, count: usize) -> Vec<MarketBar> {
-        let base_price = match symbol {
-            s if s.contains("NIFTY50") => 24000.0,
-            s if s.contains("BANKNIFTY") => 51000.0,
-            s if s.contains("RELIANCE") => 2800.0,
-            s if s.contains("TCS") => 4100.0,
-            s if s.contains("INFY") => 1850.0,
-            s if s.contains("HDFCBANK") => 1750.0,
-            _ => 1000.0,
-        };
-
-        let mut bars = Vec::with_capacity(count);
-        let mut curr_price = base_price;
-
-        for i in 0..count {
-            // Deterministic sinusoidal market cycle with pseudo-random volatility
-            let cycle = ((i as f64) * 0.12).sin() * 0.015;
-            let noise = (((i * 7 + 13) % 23) as f64 - 11.0) * 0.001;
-            let change_pct = cycle + noise;
-
-            let open = curr_price;
-            let close = (open * (1.0 + change_pct)).max(1.0);
-            let high = open.max(close) * 1.006;
-            let low = open.min(close) * 0.994;
-            let volume = 10000 + ((i * 137) % 5000);
-
-            bars.push(MarketBar {
-                open: Decimal::from_f64(open).unwrap_or(Decimal::new(100, 0)),
-                high: Decimal::from_f64(high).unwrap_or(Decimal::new(100, 0)),
-                low: Decimal::from_f64(low).unwrap_or(Decimal::new(100, 0)),
-                close: Decimal::from_f64(close).unwrap_or(Decimal::new(100, 0)),
-                volume: volume as u64,
-            });
-
-            curr_price = close;
+    /// Rejects a bar slice too short for strategy evaluation.
+    fn require_bars(symbol: &str, bars: &[MarketBar]) -> Result<(), String> {
+        if bars.len() < MIN_STRATEGY_BARS {
+            return Err(format!(
+                "market bars unavailable for {symbol}: need at least {MIN_STRATEGY_BARS} daily bars, got {}",
+                bars.len()
+            ));
         }
-
-        bars
+        Ok(())
     }
 
     /// Run a backtest of a strategy with specified or default parameters.
     pub fn run_backtest(
         strategy_name: &str,
         symbol: &str,
+        bars: &[MarketBar],
         params: Option<&BTreeMap<String, Decimal>>,
         capital: Decimal,
+        as_of: DateTime<Utc>,
     ) -> Result<BacktestReport, String> {
+        Self::require_bars(symbol, bars)?;
         let strategy = Self::find_strategy(strategy_name)
             .ok_or_else(|| format!("strategy '{strategy_name}' not found"))?;
 
@@ -881,14 +854,13 @@ impl StrategyBridge {
             }
         }
 
-        let bars = Self::generate_market_bars(symbol, 120);
         let sim_result = Self::simulate_strategy(
             &strategy.id,
             symbol,
             &effective_params,
-            &bars,
+            bars,
             capital,
-            Utc::now(),
+            as_of,
         );
 
         Ok(sim_result)
@@ -898,9 +870,12 @@ impl StrategyBridge {
     pub fn run_backtest_with_curve(
         strategy_name: &str,
         symbol: &str,
+        bars: &[MarketBar],
         params: Option<&BTreeMap<String, Decimal>>,
         capital: Decimal,
+        as_of: DateTime<Utc>,
     ) -> Result<(BacktestReport, Vec<u64>), String> {
+        Self::require_bars(symbol, bars)?;
         let strategy = Self::find_strategy(strategy_name)
             .ok_or_else(|| format!("strategy '{strategy_name}' not found"))?;
 
@@ -914,9 +889,13 @@ impl StrategyBridge {
             }
         }
 
-        let bars = Self::generate_market_bars(symbol, 120);
-        let (sim_result, curve) =
-            Self::simulate_strategy_with_curve(&strategy.id, &effective_params, &bars, capital);
+        let (sim_result, curve) = Self::simulate_strategy_with_curve(
+            &strategy.id,
+            &effective_params,
+            bars,
+            capital,
+            as_of,
+        );
 
         Ok((sim_result, curve))
     }
@@ -925,9 +904,12 @@ impl StrategyBridge {
     pub fn tune_strategy(
         strategy_name: &str,
         symbol: &str,
+        bars: &[MarketBar],
         capital: Decimal,
         metric: &str,
+        as_of: DateTime<Utc>,
     ) -> Result<OptimizationResult, String> {
+        Self::require_bars(symbol, bars)?;
         let strategy = Self::find_strategy(strategy_name)
             .ok_or_else(|| format!("strategy '{strategy_name}' not found"))?;
 
@@ -936,15 +918,8 @@ impl StrategyBridge {
             default_params.insert(p.name.clone(), p.default);
         }
 
-        let bars = Self::generate_market_bars(symbol, 120);
-        let default_run = Self::simulate_strategy(
-            &strategy.id,
-            symbol,
-            &default_params,
-            &bars,
-            capital,
-            Utc::now(),
-        );
+        let default_run =
+            Self::simulate_strategy(&strategy.id, symbol, &default_params, bars, capital, as_of);
 
         // Build candidate parameter combinations from ranges
         let mut sweep_keys = Vec::new();
@@ -981,14 +956,8 @@ impl StrategyBridge {
                 test_params.insert(k.clone(), val);
             }
 
-            let report = Self::simulate_strategy(
-                &strategy.id,
-                symbol,
-                &test_params,
-                &bars,
-                capital,
-                Utc::now(),
-            );
+            let report =
+                Self::simulate_strategy(&strategy.id, symbol, &test_params, bars, capital, as_of);
 
             // Fitness evaluation: Sharpe penalized by drawdown
             let dd_penalty = Decimal::new(1, 0) - (report.max_drawdown_pct / Decimal::new(50, 0));
@@ -1019,7 +988,7 @@ impl StrategyBridge {
 
         let validation = {
             let best_returns =
-                Self::simulate_strategy_returns(&strategy.id, &best_params, &bars, capital);
+                Self::simulate_strategy_returns(&strategy.id, &best_params, bars, capital);
             if best_returns.len() >= 20 {
                 Some(ValidationBlock::evaluate_backtest(
                     &best_returns,
@@ -1050,25 +1019,25 @@ impl StrategyBridge {
     pub fn generate_trade_suggestion(
         strategy_name: &str,
         symbol: &str,
+        bars: &[MarketBar],
         capital: Decimal,
         risk_pct: Decimal,
+        as_of: DateTime<Utc>,
     ) -> Result<TradeSuggestion, String> {
+        Self::require_bars(symbol, bars)?;
         let strategy = Self::find_strategy(strategy_name)
             .ok_or_else(|| format!("strategy '{strategy_name}' not found"))?;
 
-        let optimization = Self::tune_strategy(strategy_name, symbol, capital, "sharpe")?;
-        let bars = Self::generate_market_bars(symbol, 120);
+        let optimization =
+            Self::tune_strategy(strategy_name, symbol, bars, capital, "sharpe", as_of)?;
 
-        let latest_bar = bars.last().cloned().unwrap_or(MarketBar {
-            open: Decimal::new(24000, 0),
-            high: Decimal::new(24100, 0),
-            low: Decimal::new(23900, 0),
-            close: Decimal::new(24050, 0),
-            volume: 15000,
-        });
+        let latest_bar = bars
+            .last()
+            .cloned()
+            .ok_or_else(|| format!("market bars unavailable for {symbol}: no bars"))?;
 
         // Compute 14-period Average True Range (ATR)
-        let atr = calculate_atr(&bars, 14);
+        let atr = calculate_atr(bars, 14);
 
         // Derive signal direction based on strategy type and tuned params
         let (bias, entry_price, reason) = match strategy.id.as_str() {
@@ -1176,7 +1145,7 @@ impl StrategyBridge {
             signal,
             sizing,
             statutory_charges,
-            timestamp: Utc::now(),
+            timestamp: as_of,
         })
     }
 
@@ -1194,19 +1163,34 @@ impl StrategyBridge {
         capital: Decimal,
         base_ts: DateTime<Utc>,
     ) -> BacktestReport {
+        Self::simulate_strategy_core(strategy_id, symbol, params, bars, capital, base_ts).0
+    }
+
+    /// Simulation kernel returning the report and the real per-bar equity curve.
+    fn simulate_strategy_core(
+        strategy_id: &str,
+        symbol: &str,
+        params: &BTreeMap<String, Decimal>,
+        bars: &[MarketBar],
+        capital: Decimal,
+        base_ts: DateTime<Utc>,
+    ) -> (BacktestReport, Vec<Decimal>) {
         if bars.len() < 10 {
-            return BacktestReport {
-                initial_capital: capital,
-                final_equity: capital,
-                net_pnl: Decimal::ZERO,
-                total_return_pct: Decimal::ZERO,
-                sharpe_ratio: Decimal::ZERO,
-                max_drawdown_pct: Decimal::ZERO,
-                total_trades: 0,
-                win_rate_pct: Decimal::ZERO,
-                profit_factor: Decimal::ONE,
-                trades: Vec::new(),
-            };
+            return (
+                BacktestReport {
+                    initial_capital: capital,
+                    final_equity: capital,
+                    net_pnl: Decimal::ZERO,
+                    total_return_pct: Decimal::ZERO,
+                    sharpe_ratio: Decimal::ZERO,
+                    max_drawdown_pct: Decimal::ZERO,
+                    total_trades: 0,
+                    win_rate_pct: Decimal::ZERO,
+                    profit_factor: Decimal::ONE,
+                    trades: Vec::new(),
+                },
+                vec![capital],
+            );
         }
 
         let mut in_position = false;
@@ -1378,7 +1362,7 @@ impl StrategyBridge {
         let sharpe_ratio = calculate_sharpe(&bar_returns);
         let max_drawdown_pct = calculate_max_drawdown(&equity_curve);
 
-        BacktestReport {
+        let report = BacktestReport {
             initial_capital: capital,
             final_equity: equity.round_dp(2),
             net_pnl: net_pnl.round_dp(2),
@@ -1389,7 +1373,8 @@ impl StrategyBridge {
             win_rate_pct,
             profit_factor,
             trades: trade_rows,
-        }
+        };
+        (report, equity_curve)
     }
 
     /// Internal simulation kernel that returns both report and normalized equity curve (0..100).
@@ -1398,32 +1383,28 @@ impl StrategyBridge {
         params: &BTreeMap<String, Decimal>,
         bars: &[MarketBar],
         capital: Decimal,
+        as_of: DateTime<Utc>,
     ) -> (BacktestReport, Vec<u64>) {
-        let report = Self::simulate_strategy(strategy_id, "", params, bars, capital, Utc::now());
-        // Build a realistic curve matching report net pnl and drawdown
-        let count = bars.len();
-        let mut curve = Vec::with_capacity(count);
-        let base = capital.to_f64().unwrap_or(1000000.0);
-        let ret = report.total_return_pct.to_f64().unwrap_or(0.0) / 100.0;
-        let dd = report.max_drawdown_pct.to_f64().unwrap_or(1.0) / 100.0;
-
-        for i in 0..count {
-            let t = (i as f64) / (count as f64);
-            let trend = t * ret;
-            let cycle = (t * 12.0).sin() * dd * 0.5;
-            let eq = (base * (1.0 + trend + cycle)).max(1000.0);
-            curve.push(eq);
-        }
-
-        let min_eq = curve.iter().copied().fold(f64::INFINITY, f64::min);
-        let max_eq = curve.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        let rng = (max_eq - min_eq).max(1.0);
-
-        let spark: Vec<u64> = curve
-            .into_iter()
-            .map(|v| (((v - min_eq) / rng) * 100.0) as u64)
+        let (report, equity_curve) =
+            Self::simulate_strategy_core(strategy_id, "", params, bars, capital, as_of);
+        let min = equity_curve.iter().copied().min().unwrap_or(capital);
+        let max = equity_curve.iter().copied().max().unwrap_or(capital);
+        let range = max - min;
+        let hundred = Decimal::new(100, 0);
+        let spark: Vec<u64> = equity_curve
+            .iter()
+            .map(|v| {
+                if range.is_zero() {
+                    50
+                } else {
+                    ((*v - min) / range * hundred)
+                        .round()
+                        .to_u64()
+                        .unwrap_or(0)
+                        .min(100)
+                }
+            })
             .collect();
-
         (report, spark)
     }
 
@@ -1503,6 +1484,9 @@ impl StrategyBridge {
         returns
     }
 }
+
+/// Minimum number of daily bars required to evaluate a strategy.
+pub const MIN_STRATEGY_BARS: usize = 30;
 
 /// A market candle bar.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -165,6 +165,7 @@ pub struct TickReport {
 pub struct JobsRuntime {
     home: PathBuf,
     pool: std::sync::Arc<BoundedWorkerPool>,
+    bar_fetcher: crate::market_bars::BlockingBarFetcher,
 }
 
 impl JobsRuntime {
@@ -176,6 +177,7 @@ impl JobsRuntime {
         Ok(Self {
             home: home.to_path_buf(),
             pool: std::sync::Arc::new(BoundedWorkerPool::new(WorkerPoolConfig::default())),
+            bar_fetcher: default_bar_fetcher(),
         })
     }
 
@@ -188,7 +190,14 @@ impl JobsRuntime {
         Ok(Self {
             home: home.to_path_buf(),
             pool: std::sync::Arc::new(pool),
+            bar_fetcher: default_bar_fetcher(),
         })
+    }
+
+    /// Replaces the daily-bar fetcher used by job runs (tests inject fixtures).
+    pub fn with_bar_fetcher(mut self, fetcher: crate::market_bars::BlockingBarFetcher) -> Self {
+        self.bar_fetcher = fetcher;
+        self
     }
 
     /// The runtime home (`~/.tantra` by default).
@@ -419,12 +428,13 @@ impl JobsRuntime {
         let journals = self.journals_dir();
         let spec = spec.clone();
         let trigger = trigger.to_string();
+        let fetcher = self.bar_fetcher.clone();
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .map_err(|e| CliError::Execution(format!("failed to start tokio: {e}")))?;
         let outcome = rt.block_on(async move {
-            pool.dispatch(move || execute_in_journal(journals, spec, trigger))
+            pool.dispatch(move || execute_in_journal(journals, spec, trigger, fetcher))
                 .await
         });
         match outcome {
@@ -877,7 +887,18 @@ fn job_manifest(
 ///    crash sweeper treats that shape as interrupted.
 /// 3. `run.result`   — the full engine report (or `run.failed`).
 /// 4. `run.finalized` — journal files flushed (gravity of finalize).
-fn execute_in_journal(journals_dir: PathBuf, spec: JobSpec, trigger: String) -> JournalOutcome {
+fn default_bar_fetcher() -> crate::market_bars::BlockingBarFetcher {
+    std::sync::Arc::new(|symbol, as_of| {
+        crate::market_bars::fetch_daily_bars_blocking(symbol, as_of, None)
+    })
+}
+
+fn execute_in_journal(
+    journals_dir: PathBuf,
+    spec: JobSpec,
+    trigger: String,
+    bar_fetcher: crate::market_bars::BlockingBarFetcher,
+) -> JournalOutcome {
     let Some(payload) = StrategyPayload::from_metadata(&spec) else {
         return JournalOutcome {
             run_id: None,
@@ -961,12 +982,19 @@ fn execute_in_journal(journals_dir: PathBuf, spec: JobSpec, trigger: String) -> 
     }
 
     // event 3 — the deterministic engine execution
-    let eng_result = StrategyBridge::run_backtest(
-        &payload.strategy,
-        &payload.symbol,
-        payload.params.as_ref(),
-        payload.capital,
-    );
+    // `execute_in_journal` runs on the pool's `spawn_blocking` thread, so the
+    // blocking fetch is safe. A fetch failure is a failed run, never a fallback.
+    let as_of = Utc::now();
+    let eng_result = bar_fetcher(&payload.symbol, as_of).and_then(|bars| {
+        StrategyBridge::run_backtest(
+            &payload.strategy,
+            &payload.symbol,
+            &bars,
+            payload.params.as_ref(),
+            payload.capital,
+            as_of,
+        )
+    });
 
     match eng_result {
         Ok(report) => {

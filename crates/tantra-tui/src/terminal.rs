@@ -135,6 +135,10 @@ async fn run_loop(
     );
     let feed = PriceFeed::new(app.runtime_base.clone(), runtime_token);
     let (px_tx, mut px_rx) = mpsc::channel::<(String, Result<Vec<Decimal>, PriceFeedError>)>(8);
+    let (bars_tx, mut bars_rx) = mpsc::channel::<(
+        String,
+        Result<Vec<tantra_ui_core::strategy::MarketBar>, PriceFeedError>,
+    )>(4);
     let mut last_req: Option<(String, std::time::Instant)> = None;
 
     loop {
@@ -178,6 +182,20 @@ async fn run_loop(
                     }
                 }
             }
+        }
+
+        // Strategy run/tune/suggest: fetch real daily bars on demand.
+        if let Some(sym) = app.take_bars_request() {
+            let feed = feed.clone();
+            let tx = bars_tx.clone();
+            let from = chrono::Utc::now().date_naive() - chrono::Days::new(200);
+            tokio::spawn(async move {
+                let res = feed.daily_bars(&sym, from).await;
+                let _ = tx.send((sym, res)).await;
+            });
+        }
+        while let Ok((sym, res)) = bars_rx.try_recv() {
+            app.apply_strategy_bars(sym, res.map_err(|e| e.to_string()));
         }
 
         while let Ok(r) = rs_rx.try_recv() {

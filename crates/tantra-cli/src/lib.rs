@@ -22,6 +22,7 @@ pub mod block_render;
 pub mod dossier;
 pub mod elephant;
 pub mod jobs_runtime;
+pub mod market_bars;
 pub mod memory_store;
 pub mod paper;
 pub mod runner;

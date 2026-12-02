@@ -391,7 +391,14 @@ fn run_ask(
                 let risk_pct = Decimal::new(1, 0);
 
                 // Execute real tool call
-                match StrategyBridge::generate_trade_suggestion(strat_name, symbol, capital, risk_pct) {
+                let as_of = chrono::Utc::now();
+                let suggestion = crate::market_bars::fetch_daily_bars_blocking(symbol, as_of, None)
+                    .and_then(|bars| {
+                        StrategyBridge::generate_trade_suggestion(
+                            strat_name, symbol, &bars, capital, risk_pct, as_of,
+                        )
+                    });
+                match suggestion {
                     Ok(sugg) => {
                         let card = strategy_bridge::render_suggestion_card(&sugg);
                         let tool_call_log = format!(
@@ -1962,11 +1969,20 @@ fn run_strategy(args: &StrategyArgs) -> Result<CommandOutcome, CliError> {
                 None
             };
 
+            let as_of = chrono::Utc::now();
+            let bars = crate::market_bars::fetch_daily_bars_blocking(
+                &run_args.symbol,
+                as_of,
+                run_args.server.as_deref(),
+            )
+            .map_err(CliError::Execution)?;
             let report = StrategyBridge::run_backtest(
                 &run_args.name,
                 &run_args.symbol,
+                &bars,
                 params_map.as_ref(),
                 run_args.capital,
+                as_of,
             )
             .map_err(CliError::Execution)?;
 
@@ -2026,11 +2042,20 @@ fn run_strategy(args: &StrategyArgs) -> Result<CommandOutcome, CliError> {
             Ok(CommandOutcome::StrategySuccess(out))
         }
         StrategyArgs::Tune(tune_args) => {
+            let as_of = chrono::Utc::now();
+            let bars = crate::market_bars::fetch_daily_bars_blocking(
+                &tune_args.symbol,
+                as_of,
+                tune_args.server.as_deref(),
+            )
+            .map_err(CliError::Execution)?;
             let opt = StrategyBridge::tune_strategy(
                 &tune_args.name,
                 &tune_args.symbol,
+                &bars,
                 tune_args.capital,
                 &tune_args.metric,
+                as_of,
             )
             .map_err(CliError::Execution)?;
 
@@ -2087,11 +2112,20 @@ fn run_strategy(args: &StrategyArgs) -> Result<CommandOutcome, CliError> {
             Ok(CommandOutcome::StrategySuccess(out))
         }
         StrategyArgs::Suggest(suggest_args) => {
+            let as_of = chrono::Utc::now();
+            let bars = crate::market_bars::fetch_daily_bars_blocking(
+                &suggest_args.symbol,
+                as_of,
+                suggest_args.server.as_deref(),
+            )
+            .map_err(CliError::Execution)?;
             let sugg = StrategyBridge::generate_trade_suggestion(
                 &suggest_args.name,
                 &suggest_args.symbol,
+                &bars,
                 suggest_args.capital,
                 suggest_args.risk_pct,
+                as_of,
             )
             .map_err(CliError::Execution)?;
 

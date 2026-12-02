@@ -1,10 +1,14 @@
+mod common;
+
+use chrono::Utc;
 use clap::Parser;
+use common::synthetic_test_bars;
 use rust_decimal::Decimal;
 use tantra_cli::args::{
     Cli, CliArgs, Command, OutputFormat, StrategyArgs, StrategyRunArgs, StrategySuggestArgs,
     StrategyTuneArgs,
 };
-use tantra_cli::runner::{CommandOutcome, run};
+use tantra_cli::runner::{CliError, CommandOutcome, run};
 use tantra_cli::strategy_bridge::StrategyBridge;
 
 #[test]
@@ -24,8 +28,10 @@ fn test_strategy_bridge_backtest() {
     let report = StrategyBridge::run_backtest(
         "turtle_breakout",
         "NSE:NIFTY50-INDEX",
+        &synthetic_test_bars("NSE:NIFTY50-INDEX", 120),
         None,
         Decimal::new(1000000, 0),
+        Utc::now(),
     )
     .expect("backtest should succeed");
 
@@ -39,8 +45,10 @@ fn test_strategy_bridge_tuning() {
     let opt = StrategyBridge::tune_strategy(
         "turtle_breakout",
         "NSE:NIFTY50-INDEX",
+        &synthetic_test_bars("NSE:NIFTY50-INDEX", 120),
         Decimal::new(1000000, 0),
         "sharpe",
+        Utc::now(),
     )
     .expect("tuning should succeed");
 
@@ -56,8 +64,10 @@ fn test_strategy_bridge_suggestion() {
     let sugg = StrategyBridge::generate_trade_suggestion(
         "turtle_breakout",
         "NSE:NIFTY50-INDEX",
+        &synthetic_test_bars("NSE:NIFTY50-INDEX", 120),
         Decimal::new(1000000, 0),
         Decimal::new(10, 1), // 1.0%
+        Utc::now(),
     )
     .expect("suggestion should succeed");
 
@@ -176,14 +186,46 @@ fn test_cli_runner_strategy_list() {
     }
 }
 
+fn nifty_server() -> String {
+    let addr =
+        common::boot_runtime_with_daily_bars(tantra_core::Exchange::Nse, "NIFTY50-INDEX", 100);
+    format!("http://{addr}")
+}
+
 #[test]
-fn test_cli_runner_strategy_run() {
+fn test_cli_runner_strategy_run_reports_unreachable_runtime() {
+    let port = std::net::TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
     let cli = CliArgs {
         command: Command::Strategy(StrategyArgs::Run(StrategyRunArgs {
             name: "turtle_breakout".to_string(),
             symbol: "NSE:NIFTY50-INDEX".to_string(),
             params: None,
             capital: Decimal::new(1000000, 0),
+            server: Some(format!("http://127.0.0.1:{port}")),
+            format: OutputFormat::Text,
+        })),
+        ..Default::default()
+    };
+    match run(&cli) {
+        Err(CliError::Execution(msg)) => assert!(msg.contains("cannot reach the runtime"), "{msg}"),
+        other => panic!("expected Execution error, got {other:?}"),
+    }
+}
+
+#[test]
+fn test_cli_runner_strategy_run() {
+    let server = nifty_server();
+    let cli = CliArgs {
+        command: Command::Strategy(StrategyArgs::Run(StrategyRunArgs {
+            name: "turtle_breakout".to_string(),
+            symbol: "NSE:NIFTY50-INDEX".to_string(),
+            params: None,
+            capital: Decimal::new(1000000, 0),
+            server: Some(server.clone()),
             format: OutputFormat::Text,
         })),
         ..Default::default()
@@ -201,12 +243,14 @@ fn test_cli_runner_strategy_run() {
 
 #[test]
 fn test_cli_runner_strategy_tune() {
+    let server = nifty_server();
     let cli = CliArgs {
         command: Command::Strategy(StrategyArgs::Tune(StrategyTuneArgs {
             name: "turtle_breakout".to_string(),
             symbol: "NSE:NIFTY50-INDEX".to_string(),
             metric: "sharpe".to_string(),
             capital: Decimal::new(1000000, 0),
+            server: Some(server.clone()),
             format: OutputFormat::Text,
         })),
         ..Default::default()
@@ -224,6 +268,7 @@ fn test_cli_runner_strategy_tune() {
 
 #[test]
 fn test_cli_runner_strategy_suggest_json_and_text() {
+    let server = nifty_server();
     // 1. Text format
     let cli_text = CliArgs {
         command: Command::Strategy(StrategyArgs::Suggest(StrategySuggestArgs {
@@ -231,6 +276,7 @@ fn test_cli_runner_strategy_suggest_json_and_text() {
             symbol: "NSE:NIFTY50-INDEX".to_string(),
             capital: Decimal::new(1000000, 0),
             risk_pct: Decimal::new(10, 1),
+            server: Some(server.clone()),
             format: OutputFormat::Text,
         })),
         ..Default::default()
@@ -255,6 +301,7 @@ fn test_cli_runner_strategy_suggest_json_and_text() {
             symbol: "NSE:NIFTY50-INDEX".to_string(),
             capital: Decimal::new(1000000, 0),
             risk_pct: Decimal::new(10, 1),
+            server: Some(server.clone()),
             format: OutputFormat::Json,
         })),
         ..Default::default()

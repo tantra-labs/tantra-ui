@@ -9,10 +9,12 @@
 //! an interrupted agent turn on the next boot.
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 use tantra_agent_chat_tools::ports::strategy::StrategyRunner;
 pub use tantra_ui_core::strategy::{MarketBar, StrategyBridge, TradeSuggestion};
 
@@ -20,24 +22,93 @@ use crate::jobs_runtime::{error_detail_value, mint_run_id};
 use tantra_runtime_api::{RunEvent, RunStatus};
 use tantra_runtime_api_rest::FileJournalWriter;
 
+/// Source of daily bars for strategy tools (seam so tests need no runtime).
+#[async_trait]
+pub trait BarSource: Send + Sync {
+    async fn daily_bars(
+        &self,
+        symbol: &str,
+        as_of: DateTime<Utc>,
+    ) -> Result<Vec<MarketBar>, String>;
+}
+
+/// Production source: daily bars from the configured runtime.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct RuntimeBarSource;
+
+#[async_trait]
+impl BarSource for RuntimeBarSource {
+    async fn daily_bars(
+        &self,
+        symbol: &str,
+        as_of: DateTime<Utc>,
+    ) -> Result<Vec<MarketBar>, String> {
+        crate::market_bars::fetch_daily_bars(symbol, as_of, None).await
+    }
+}
+
 /// Strategy runner bridging agent chat tools to StrategyBridge execution engine.
-#[derive(Debug, Default, Clone)]
+#[derive(Clone)]
 pub struct StrategyBridgeRunner {
     /// Overrides the journals root for isolation (tests); defaults to
     /// `~/.tantra/journals` (or `TANTRA_HOME/journals`).
     pub journal_home: Option<PathBuf>,
+    bar_source: Arc<dyn BarSource>,
+}
+
+impl Default for StrategyBridgeRunner {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl std::fmt::Debug for StrategyBridgeRunner {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StrategyBridgeRunner")
+            .field("journal_home", &self.journal_home)
+            .finish_non_exhaustive()
+    }
 }
 
 impl StrategyBridgeRunner {
     /// A runner journaling under the default Tantra home.
     pub fn new() -> Self {
-        Self { journal_home: None }
+        Self {
+            journal_home: None,
+            bar_source: Arc::new(RuntimeBarSource),
+        }
     }
 
     /// A runner journaling under an explicit home (tests).
     pub fn with_journal_home(dir: PathBuf) -> Self {
         Self {
             journal_home: Some(dir),
+            bar_source: Arc::new(RuntimeBarSource),
+        }
+    }
+
+    /// Replaces the bar source (tests inject fixtures).
+    pub fn with_bar_source(mut self, src: Arc<dyn BarSource>) -> Self {
+        self.bar_source = src;
+        self
+    }
+
+    /// Fetches bars before the journaled engine call; a fetch failure is
+    /// journaled like an engine failure.
+    async fn bars_or_journal_failure(
+        &self,
+        tool: &str,
+        input: &Value,
+        symbol: &str,
+        as_of: DateTime<Utc>,
+    ) -> Result<Vec<MarketBar>, String> {
+        match self.bar_source.daily_bars(symbol, as_of).await {
+            Ok(bars) => Ok(bars),
+            Err(msg) => {
+                let outcome: Result<Value, String> = Err(msg.clone());
+                self.journal_tool_run(tool, input, &outcome, as_of);
+                Err(msg)
+            }
         }
     }
 
@@ -146,20 +217,27 @@ impl StrategyRunner for StrategyBridgeRunner {
         capital: Decimal,
         params: Option<BTreeMap<String, Decimal>>,
     ) -> Result<Value, String> {
-        self.journaled(
-            "run_backtest",
-            serde_json::json!({
-                "strategy": strategy,
-                "symbol": symbol,
-                "capital": capital.to_string(),
-                "params": params,
-            }),
-            || {
-                let report =
-                    StrategyBridge::run_backtest(strategy, symbol, params.as_ref(), capital)?;
-                serde_json::to_value(&report).map_err(|e| e.to_string())
-            },
-        )
+        let as_of = Utc::now();
+        let input = serde_json::json!({
+            "strategy": strategy,
+            "symbol": symbol,
+            "capital": capital.to_string(),
+            "params": params,
+        });
+        let bars = self
+            .bars_or_journal_failure("run_backtest", &input, symbol, as_of)
+            .await?;
+        self.journaled("run_backtest", input, || {
+            let report = StrategyBridge::run_backtest(
+                strategy,
+                symbol,
+                &bars,
+                params.as_ref(),
+                capital,
+                as_of,
+            )?;
+            serde_json::to_value(&report).map_err(|e| e.to_string())
+        })
     }
 
     async fn tune_strategy(
@@ -169,19 +247,21 @@ impl StrategyRunner for StrategyBridgeRunner {
         capital: Decimal,
         metric: &str,
     ) -> Result<Value, String> {
-        self.journaled(
-            "tune_strategy",
-            serde_json::json!({
-                "strategy": strategy,
-                "symbol": symbol,
-                "capital": capital.to_string(),
-                "metric": metric,
-            }),
-            || {
-                let opt = StrategyBridge::tune_strategy(strategy, symbol, capital, metric)?;
-                serde_json::to_value(&opt).map_err(|e| e.to_string())
-            },
-        )
+        let as_of = Utc::now();
+        let input = serde_json::json!({
+            "strategy": strategy,
+            "symbol": symbol,
+            "capital": capital.to_string(),
+            "metric": metric,
+        });
+        let bars = self
+            .bars_or_journal_failure("tune_strategy", &input, symbol, as_of)
+            .await?;
+        self.journaled("tune_strategy", input, || {
+            let opt =
+                StrategyBridge::tune_strategy(strategy, symbol, &bars, capital, metric, as_of)?;
+            serde_json::to_value(&opt).map_err(|e| e.to_string())
+        })
     }
 
     async fn generate_trade_suggestion(
@@ -191,20 +271,22 @@ impl StrategyRunner for StrategyBridgeRunner {
         capital: Decimal,
         risk_pct: Decimal,
     ) -> Result<Value, String> {
-        self.journaled(
-            "generate_trade_suggestion",
-            serde_json::json!({
-                "strategy": strategy,
-                "symbol": symbol,
-                "capital": capital.to_string(),
-                "risk_pct": risk_pct.to_string(),
-            }),
-            || {
-                let sugg =
-                    StrategyBridge::generate_trade_suggestion(strategy, symbol, capital, risk_pct)?;
-                serde_json::to_value(&sugg).map_err(|e| e.to_string())
-            },
-        )
+        let as_of = Utc::now();
+        let input = serde_json::json!({
+            "strategy": strategy,
+            "symbol": symbol,
+            "capital": capital.to_string(),
+            "risk_pct": risk_pct.to_string(),
+        });
+        let bars = self
+            .bars_or_journal_failure("generate_trade_suggestion", &input, symbol, as_of)
+            .await?;
+        self.journaled("generate_trade_suggestion", input, || {
+            let sugg = StrategyBridge::generate_trade_suggestion(
+                strategy, symbol, &bars, capital, risk_pct, as_of,
+            )?;
+            serde_json::to_value(&sugg).map_err(|e| e.to_string())
+        })
     }
 }
 
