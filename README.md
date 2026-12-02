@@ -4,18 +4,12 @@
 
 Trader and quantitative workstation interfaces across terminal and browser.
 
-## Subcrates
+## Subcrates (4 crates)
 
-- `tantra-ui` — Workspace facade
-- `tantra-ui-core` — Common UI state, theme definitions, and view models
-- `tantra-ui-app` — Desktop & WASM canvas strategy studio
-- `tantra-ui-charts` — High-performance Rust financial charting primitives
-- `tantra-ui-client` — WebSocket & REST client connection to `tantra-runtime`
-- `tantra-ui-assets` — Embedded fonts, icons, and stylesheets
-- `tantra-ui-api-wasm` — WASM bridge bindings for web integration
-- `tantra-tui` — Ratatui-based terminal dashboard with interactive LLM Agent chat
-- `tantra-cli` — Command line interface (`tantra` CLI) with one-shot ask & interactive chat
-- `tantra-highlight` — Zero-I/O WASM-safe syntax highlighter (hand-rolled lexer, no tree-sitter)
+- `tantra-ui-core` — Common UI state, theme definitions, chart primitives, syntax highlighting (`highlight`), and view models (`wasm32`-clean)
+- `tantra-ui-api-wasm` — WASM bridge bindings for browser workstation integration
+- `tantra-tui` — Ratatui-based terminal dashboard with interactive LLM Agent chat & studio tabs
+- `tantra-cli` — Command line interface (`tantra` CLI) with one-shot ask, interactive chat, backtest, and `serve`
 
 ## LLM provider config (CLI & TUI)
 
