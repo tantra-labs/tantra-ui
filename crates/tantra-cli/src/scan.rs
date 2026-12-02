@@ -17,7 +17,7 @@ use tantra_core::screener::{
 };
 use tantra_core::types::{Exchange, InstrumentId};
 use tantra_runtime_api::ScreenerQuery;
-use tantra_runtime_client::{BlockingRuntimeClient, ClientError};
+use tantra_runtime_api::client::{BlockingRuntimeClient, ClientError};
 use tantra_ui_api_wasm::screener::apply_scan;
 
 use crate::args::ScanArgs;

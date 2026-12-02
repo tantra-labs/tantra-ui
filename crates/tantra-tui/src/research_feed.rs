@@ -7,7 +7,7 @@
 use std::time::{Duration, Instant};
 
 use futures::{SinkExt, StreamExt};
-use tantra_runtime_client::RuntimeClient;
+use tantra_runtime_api::client::RuntimeClient;
 use tantra_ui_core::{ResearchDossierViewModel, dossier_text_lines};
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message;

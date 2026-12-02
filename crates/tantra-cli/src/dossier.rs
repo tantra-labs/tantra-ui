@@ -1,7 +1,7 @@
 //! `tantra dossier list|show`: research dossiers from the runtime (tantra-ui plan 0012 / gap 0012).
 
+use tantra_runtime_api::client::{BlockingRuntimeClient, ClientError};
 use tantra_runtime_api::{ResearchDossierResponse, ResearchDossiersListResponse};
-use tantra_runtime_client::{BlockingRuntimeClient, ClientError};
 use tantra_ui_core::{ResearchDossierViewModel, dossier_text_lines};
 
 use crate::args::{DossierArgs, OutputFormat};

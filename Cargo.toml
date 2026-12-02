@@ -41,7 +41,6 @@ tantra-agent-llm = { path = "../tantra-agent/crates/tantra-agent-llm" }
 tantra-runtime-jobs = { path = "../tantra-runtime/crates/tantra-runtime-jobs" }
 tantra-runtime-api = { path = "../tantra-runtime/crates/tantra-runtime-api" }
 tantra-runtime-api-rest = { path = "../tantra-runtime/crates/tantra-runtime-api-rest" }
-tantra-runtime-client = { path = "../tantra-runtime/crates/tantra-runtime-client" }
 tantra-ui-core = { path = "crates/tantra-ui-core" }
 tantra-ui-api-wasm = { path = "crates/tantra-ui-api-wasm" }
 tantra-tui = { path = "crates/tantra-tui" }

@@ -4,7 +4,7 @@ use std::str::FromStr;
 use std::time::Duration;
 
 use rust_decimal::Decimal;
-use tantra_runtime_client::{ClientError, RuntimeClient};
+use tantra_runtime_api::client::{ClientError, RuntimeClient};
 
 use crate::agent_link::AgentConnection;
 
