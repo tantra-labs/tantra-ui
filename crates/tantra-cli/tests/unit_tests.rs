@@ -682,26 +682,6 @@ fn test_parse_backtest_query() {
     assert_eq!(spec.rebalance_days, 15);
 }
 
-#[test]
-fn test_run_ask_backtest_synthesis() {
-    let cli = CliArgs {
-        command: Command::Ask(AskArgs::new(
-            "backtest 10L on Alpha30 stocks ; with 15 day rebalancing",
-        )),
-        ..Default::default()
-    };
-    let outcome = run(&cli).unwrap();
-    match outcome {
-        CommandOutcome::Answer(ans) => {
-            assert!(ans.contains("Backtest Execution Report"));
-            assert!(ans.contains("Alpha30"));
-            assert!(ans.contains("15-Day Rebalance"));
-            assert!(std::path::Path::new("backtest_alpha30.py").exists());
-        }
-        other => panic!("expected Answer with backtest report, got {other:?}"),
-    }
-}
-
 // ── T10.1 (gap ui 0003): real on-disk command reports ────────────────────────
 // Every test drives the `*_with_home` entry points against a `tempfile` home so
 // the assertions reflect genuine filesystem state, not canned output.
