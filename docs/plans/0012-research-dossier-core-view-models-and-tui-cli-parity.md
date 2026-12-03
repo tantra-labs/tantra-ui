@@ -1,6 +1,6 @@
 # Plan 0012: Pure WASM `ResearchDossier` View-Models, Payoff Primitives & TUI/CLI Live Dossier Parity
 
-**Status**: Proposed (Planning-Only — No Code Landed)
+**Status**: In Progress — slices A–C1b implemented (e6a9530, a1344e1, 9d96363, d643e63, 6e79b68); C2, gap 0013 and Braille charts remain
 **Date**: 2026-11-28
 **Target Scope**: `tantra-ui-core`, `tantra-ui-charts`, `tantra-ui-api-wasm`, `tantra-tui`, `tantra-cli`
 **Master Plan**: [`docs/plans/0024-autonomous-portfolio-aware-verifiable-research-platform.md`](../../../docs/plans/0024-autonomous-portfolio-aware-verifiable-research-platform.md)
