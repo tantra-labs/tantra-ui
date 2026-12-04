@@ -5,10 +5,14 @@
 
 ## What's stubbed or hardcoded
 
-- `crates/tantra-cli/src/backtest_gen.rs` `handle_backtest_query` now parses the prompt
-  (`parse_backtest_query`) and returns an explicit "not available" `CliError::Execution`. The fabricated
-  path (generated Python script on `synthetic_bars`, `python3` shell-out, synthetic metrics report) is
-  removed. Real execution is still missing.
+- Narrowed (slice A2): prompts naming explicit `SYMBOL.EXCHANGE` (or `EXCHANGE:SYMBOL`) instruments now run
+  through the runtime `POST /api/v2/backtests` + `GET /api/v2/backtests/{id}` (client methods from
+  tantra-runtime `36f1d09`) when `--server` is given; the runtime's metrics/assumptions/validation are
+  rendered as returned. Without `--server` the CLI errors (no in-process fallback).
+- Remaining: named universes (Alpha30, NIFTY 30, ...) still return an explicit "not available" error, and the
+  prompt's rebalance cadence is parsed but not honoured (output says so). Both are blocked on
+  tantra-runtime `docs/gaps/0056-parameterized-portfolio-backtest-and-rebalance-api.md`. Capital still comes
+  from the f64 parser (gap 0011); window is end = today (IST), start = end minus the spec's 250 days (CLI-side, not parsed from the prompt).
 
 ## Why
 
@@ -18,11 +22,10 @@ honest error, never seeded-random metrics (root gap 0012, `.agents/rules/archite
 
 ## How to close it
 
-Wire `tantra_runtime_api::client` `POST /api/v2/backtests` over real lakehouse bars in
-`handle_backtest_query` (using the parsed `BacktestQuerySpec`), and render the runtime's real result.
+Once tantra-runtime gap 0056 lands (named universes + rebalance cadence), map the parsed
+`BacktestQuerySpec` universe/cadence onto the request in `handle_backtest_query` and drop the caveat.
 
-**Verification**: a `tantra-cli` test that a backtest prompt returns the explicit unavailable error (`tests/backtest_ask_test.rs`) until it hits a stub runtime (`--server`, as in
-`tests/strategy_cli_test.rs`); `rg synthetic_bars crates/*/src`
+**Verification**: a `tantra-cli` test that a backtest prompt returns the explicit gap-0056 error, and explicit symbols hit a stub runtime (`tests/backtest_ask_test.rs`); `rg synthetic_bars crates/*/src`
 returns nothing; `cargo clippy -p tantra-cli --all-targets --profile prod -- -D warnings`.
 
 ## Related

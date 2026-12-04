@@ -1,32 +1,157 @@
-//! `tantra ask` backtest prompts must fail explicitly (gap 0014), never fabricate metrics.
+//! `tantra ask` backtest prompts (gap 0014): explicit symbols run through the runtime, named
+//! universes fail explicitly, nothing is ever fabricated.
 
+use axum::{Json, Router, routing::get, routing::post};
+use serde_json::{Value, json};
 use tantra_cli::args::OutputFormat;
 use tantra_cli::handle_backtest_query;
-use tantra_cli::runner::CliError;
+use tantra_cli::runner::{CliError, CommandOutcome};
+
+type Bodies = std::sync::Arc<std::sync::Mutex<Vec<Value>>>;
+
+fn stub_server(fail: bool) -> (String, Bodies) {
+    let bodies: Bodies = Default::default();
+    let cap = bodies.clone();
+    let done = move || {
+        if fail {
+            json!({"run_id":"r1","status":"failed","error":{"code":"not_found","message":"no bars for RELIANCE.NSE"}})
+        } else {
+            json!({
+                "run_id":"r1","status":"completed",
+                "metrics":{"trades":7,"net_pnl":"12345.67","sharpe":"1.2345","max_drawdown":"0.0812","total_return":"0.1234"},
+                "assumptions":{"slippage":"stub-assumption-marker"}
+            })
+        }
+    };
+    let router = Router::new()
+        .route(
+            "/api/v2/backtests",
+            post(move |Json(b): Json<Value>| async move {
+                cap.lock().unwrap().push(b);
+                Json::<Value>(json!({"data":{"run_id":"r1","status":"running"}}))
+            }),
+        )
+        .route(
+            "/api/v2/backtests/:id",
+            get(move || async move { Json::<Value>(json!({"data": done()})) }),
+        );
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    listener.set_nonblocking(true).unwrap();
+    std::thread::spawn(move || {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let _enter = rt.enter();
+        let listener = tokio::net::TcpListener::from_std(listener).unwrap();
+        drop(_enter);
+        rt.block_on(axum::serve(listener, router).into_future())
+            .unwrap();
+    });
+    (format!("http://{addr}"), bodies)
+}
 
 #[test]
-fn backtest_prompt_returns_explicit_unavailable_error_and_writes_nothing() {
+fn named_universe_prompt_errors_citing_gap_0056() {
     let prompt = "backtest a monthly-rebalanced NIFTY 30 portfolio with 5 lakh";
-    let res = handle_backtest_query(prompt, OutputFormat::Text, true);
-    match res {
+    match handle_backtest_query(prompt, OutputFormat::Text, true, None) {
         Some(Err(CliError::Execution(msg))) => {
-            assert!(msg.contains("not available"), "unexpected message: {msg}");
+            assert!(msg.contains("0056"), "{msg}");
+            assert!(msg.contains("not available"), "{msg}");
             assert!(!msg.contains("Sharpe"));
         }
         other => panic!("expected Some(Err(Execution)), got {other:?}"),
     }
-    let stray: Vec<_> = std::fs::read_dir(".")
-        .unwrap()
-        .filter_map(Result::ok)
-        .filter(|e| {
-            let n = e.file_name().to_string_lossy().to_string();
-            n.starts_with("backtest_") && n.ends_with(".py")
-        })
-        .collect();
-    assert!(stray.is_empty(), "script files were written: {stray:?}");
+}
+
+#[test]
+fn explicit_symbols_without_server_require_runtime() {
+    let prompt = "backtest 10L on RELIANCE.NSE, NSE:TCS";
+    match handle_backtest_query(prompt, OutputFormat::Text, true, None) {
+        Some(Err(CliError::Execution(msg))) => {
+            assert!(msg.contains("runtime"), "{msg}");
+            assert!(msg.contains("--server"), "{msg}");
+        }
+        other => panic!("expected Some(Err(Execution)), got {other:?}"),
+    }
+}
+
+#[test]
+fn explicit_symbols_with_stub_runtime_render_runtime_numbers() {
+    let (server, bodies) = stub_server(false);
+    let prompt = "backtest 10L on RELIANCE.NSE, NSE:TCS with monthly rebalancing";
+    match handle_backtest_query(prompt, OutputFormat::Text, true, Some(&server)) {
+        Some(Ok(CommandOutcome::Answer(out))) => {
+            for needle in [
+                "12345.67",
+                "1.2345",
+                "0.0812",
+                "0.1234",
+                "stub-assumption-marker",
+                "gap 0056",
+            ] {
+                assert!(out.contains(needle), "missing {needle}: {out}");
+            }
+        }
+        other => panic!("expected Answer, got {other:?}"),
+    }
+    {
+        let b = bodies.lock().unwrap();
+        let first = b.first().expect("submit body captured");
+        for k in ["start", "end"] {
+            assert!(
+                first[k].as_str().is_some_and(|v| !v.is_empty()),
+                "{k}: {first}"
+            );
+        }
+        assert_eq!(first["seed"], 42);
+    }
+    match handle_backtest_query(prompt, OutputFormat::Json, true, Some(&server)) {
+        Some(Ok(CommandOutcome::Answer(out))) => {
+            let v: Value = serde_json::from_str(&out).unwrap();
+            assert_eq!(v["run_id"], "r1");
+            assert_eq!(v["metrics"]["trades"], 7);
+        }
+        other => panic!("expected Answer, got {other:?}"),
+    }
+}
+
+#[test]
+fn failed_run_surfaces_runtime_error() {
+    let (server, _) = stub_server(true);
+    match handle_backtest_query(
+        "backtest 10L on RELIANCE.NSE",
+        OutputFormat::Text,
+        true,
+        Some(&server),
+    ) {
+        Some(Err(CliError::Execution(msg))) => {
+            assert!(msg.contains("no bars for RELIANCE.NSE"), "{msg}")
+        }
+        other => panic!("expected Err, got {other:?}"),
+    }
 }
 
 #[test]
 fn non_backtest_prompt_returns_none() {
-    assert!(handle_backtest_query("what is momentum?", OutputFormat::Text, true).is_none());
+    assert!(handle_backtest_query("what is momentum?", OutputFormat::Text, true, None).is_none());
+}
+
+#[test]
+fn window_is_derived_from_fixed_now_in_ist() {
+    use chrono::TimeZone;
+    let (server, bodies) = stub_server(false);
+    let now = chrono::Utc.with_ymd_and_hms(2026, 12, 4, 20, 0, 0).unwrap();
+    let r = tantra_cli::backtest_gen::handle_backtest_query_at(
+        "backtest 10L on RELIANCE.NSE",
+        OutputFormat::Text,
+        true,
+        Some(&server),
+        now,
+    );
+    assert!(matches!(r, Some(Ok(_))), "{r:?}");
+    let b = bodies.lock().unwrap();
+    assert_eq!(b[0]["end"], "2026-12-05");
+    assert_eq!(b[0]["start"], "2026-03-30");
 }

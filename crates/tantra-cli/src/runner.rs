@@ -320,9 +320,12 @@ fn run_ask(
 
     // Direct backtest simulation query handler (tantra-sim tool integration for portfolio rebalancing)
     if !is_strategy_workflow {
-        if let Some(res) =
-            crate::backtest_gen::handle_backtest_query(prompt, args.format, cli.quiet)
-        {
+        if let Some(res) = crate::backtest_gen::handle_backtest_query(
+            prompt,
+            args.format,
+            cli.quiet,
+            cli.server.as_deref(),
+        ) {
             return res;
         }
     }
