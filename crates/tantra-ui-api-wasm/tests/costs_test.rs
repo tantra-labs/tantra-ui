@@ -9,7 +9,8 @@ use tantra_core::{
 };
 use tantra_market_finance::india::costs::IndiaFeeSchedule;
 use tantra_ui_api_wasm::{
-    FEE_SCHEDULE_ID, FeeInputError, order_fees, position_size, round_trip_fees, round_trip_fees_str,
+    FEE_SCHEDULE_ID, FeeInputError, order_fees, order_fees_str, position_size, round_trip_fees,
+    round_trip_fees_str,
 };
 
 fn dec(n: i64) -> Decimal {
@@ -134,6 +135,46 @@ fn intraday_equity_matches_schedule() {
 #[test]
 fn delivery_equity_matches_schedule() {
     assert_parity(FeeProduct::Delivery, "delivery");
+}
+
+#[test]
+fn single_leg_delivery_order_fees_str_matches_schedule() {
+    for (side, sname) in [(OrderSide::Buy, "buy"), (OrderSide::Sell, "sell")] {
+        let req = FeeEstimateRequest {
+            instrument: InstrumentId::try_new(Exchange::Nse, "RELIANCE").unwrap(),
+            instrument_kind: InstrumentKind::Equity,
+            side,
+            price: Price::try_new(dec_str("1250.50")).unwrap(),
+            quantity: Quantity::try_new(dec_str("12")).unwrap(),
+            product: FeeProduct::Delivery,
+        };
+        let want = IndiaFeeSchedule::discount_broker_2026()
+            .estimate_order_fees(&req)
+            .unwrap();
+        let got =
+            order_fees_str("NSE:RELIANCE", "equity", "delivery", sname, "1250.50", "12").unwrap();
+        assert_eq!(got.brokerage, want.brokerage.amount());
+        assert_eq!(got.stt, want.stt.amount());
+        assert_eq!(got.exchange_charges, want.exchange_charges.amount());
+        assert_eq!(got.gst, want.gst.amount());
+        assert_eq!(got.stamp_duty, want.stamp_duty.amount());
+        assert_eq!(got.sebi_charges, want.sebi_charges.amount());
+        assert_eq!(
+            got.total,
+            got.brokerage
+                + got.stt
+                + got.exchange_charges
+                + got.gst
+                + got.stamp_duty
+                + got.sebi_charges
+        );
+        assert!(got.total > Decimal::ZERO);
+    }
+    // Delivery buy pays stamp duty; delivery sell pays 0 stamp duty.
+    let buy = order_fees_str("NSE:RELIANCE", "equity", "delivery", "buy", "1000", "10").unwrap();
+    let sell = order_fees_str("NSE:RELIANCE", "equity", "delivery", "sell", "1000", "10").unwrap();
+    assert!(buy.stamp_duty > Decimal::ZERO);
+    assert_eq!(sell.stamp_duty, Decimal::ZERO);
 }
 
 #[test]

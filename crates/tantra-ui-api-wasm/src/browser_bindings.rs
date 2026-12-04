@@ -130,6 +130,22 @@ pub fn realized_volatility_js(
     Ok(result.to_string())
 }
 
+/// JS-facing single-leg order statutory fees (canonical `IndiaFeeSchedule`).
+/// Returns JSON with decimal-string fields.
+#[wasm_bindgen(js_name = orderFees)]
+pub fn order_fees_js(
+    instrument: &str,
+    kind: &str,
+    product: &str,
+    side: &str,
+    price: &str,
+    qty: &str,
+) -> Result<String, JsValue> {
+    let fees = costs::order_fees_str(instrument, kind, product, side, price, qty)
+        .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    serde_json::to_string(&fees).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
 /// JS-facing round-trip statutory fees (canonical `IndiaFeeSchedule`).
 /// `side` is the ENTRY side. Returns JSON with decimal-string fields.
 #[wasm_bindgen(js_name = roundTripFees)]

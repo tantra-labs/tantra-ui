@@ -39,7 +39,7 @@ pub fn position_size(req: &PositionSizingRequest) -> ApiResult<PositionSizingRes
     calculate_position_size(req).map_err(|e| ApiError::InvalidArgument(e.to_string()))
 }
 
-/// Input validation error for string-based round-trip fee estimation across the WASM/JS boundary.
+/// Input validation error for string-based fee estimation across the WASM/JS boundary.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum FeeInputError {
     #[error("invalid decimal for {field}: {value:?}")]
@@ -101,16 +101,15 @@ fn parse_instrument(s: &str) -> Result<InstrumentId, FeeInputError> {
     InstrumentId::try_new(exchange, symbol).map_err(|e| bad(e.to_string()))
 }
 
-/// Estimate round-trip fees from raw wire/UI strings (consumable by JS `wasm_bindgen` wrappers).
-pub fn round_trip_fees_str(
+fn parse_fee_request(
     instrument: &str,
     kind: &str,
     product: &str,
     side: &str,
-    entry_price: &str,
-    exit_price: &str,
-    qty: &str,
-) -> Result<RoundTripFees, FeeInputError> {
+    price_field: &'static str,
+    price_raw: &str,
+    qty_raw: &str,
+) -> Result<FeeEstimateRequest, FeeInputError> {
     let instrument_kind = match kind {
         "equity" => InstrumentKind::Equity,
         "future" => InstrumentKind::Future,
@@ -143,21 +142,58 @@ pub fn round_trip_fees_str(
             });
         }
     };
-    let entry = Price::try_new(dec("entry_price", entry_price)?)
+    let price = Price::try_new(dec(price_field, price_raw)?)
         .map_err(|e| FeeInputError::Schedule(e.to_string()))?;
-    let exit = Price::try_new(dec("exit_price", exit_price)?)
+    let quantity = Quantity::try_new(dec("qty", qty_raw)?)
         .map_err(|e| FeeInputError::Schedule(e.to_string()))?;
-    let quantity =
-        Quantity::try_new(dec("qty", qty)?).map_err(|e| FeeInputError::Schedule(e.to_string()))?;
     let instrument = parse_instrument(instrument)?;
-    let req = FeeEstimateRequest {
+    Ok(FeeEstimateRequest {
         instrument,
         instrument_kind,
         side,
-        price: entry,
+        price,
         quantity,
         product,
-    };
+    })
+}
+
+/// Estimate single-leg order fees from raw wire/UI strings (consumable by JS `wasm_bindgen` wrappers).
+pub fn order_fees_str(
+    instrument: &str,
+    kind: &str,
+    product: &str,
+    side: &str,
+    price: &str,
+    qty: &str,
+) -> Result<RoundTripFees, FeeInputError> {
+    let req = parse_fee_request(instrument, kind, product, side, "price", price, qty)?;
+    let breakdown = IndiaFeeSchedule::discount_broker_2026()
+        .estimate_order_fees(&req)
+        .map_err(|e| FeeInputError::Schedule(e.to_string()))?;
+    Ok(RoundTripFees::from_breakdown(&breakdown))
+}
+
+/// Estimate round-trip fees from raw wire/UI strings (consumable by JS `wasm_bindgen` wrappers).
+pub fn round_trip_fees_str(
+    instrument: &str,
+    kind: &str,
+    product: &str,
+    side: &str,
+    entry_price: &str,
+    exit_price: &str,
+    qty: &str,
+) -> Result<RoundTripFees, FeeInputError> {
+    let req = parse_fee_request(
+        instrument,
+        kind,
+        product,
+        side,
+        "entry_price",
+        entry_price,
+        qty,
+    )?;
+    let exit = Price::try_new(dec("exit_price", exit_price)?)
+        .map_err(|e| FeeInputError::Schedule(e.to_string()))?;
     let breakdown = IndiaFeeSchedule::discount_broker_2026()
         .estimate_round_trip_fees(&req, exit)
         .map_err(|e| FeeInputError::Schedule(e.to_string()))?;

@@ -13,6 +13,7 @@ Every gap filed in this repo, newest last. See
 | [0012](0012-deduplicate-ui-core-sizing-fees-and-add-dossier-primitives.md) | `tantra-ui-core` duplicates sizing/fee math and lacks WASM/TUI `ResearchDossier` & option-payoff primitives (high; plan `0012`, root plan `0024`) | `tantra-ui-core`, `tantra-ui-charts`, `tantra-tui`, `tantra-cli` |
 | [0013](0013-serve-approval-queue-flag.md) | `tantra serve` has no flag to enable the runtime order approval queue (medium; consumer `tantra-ui-web` gap 0088) | `tantra-cli` |
 | [0014](0014-ask-backtest-python-synthetic-bars.md) | `tantra ask` backtest queries return an explicit unavailable error (fabricated Python/`synthetic_bars` path removed); real runtime `/api/v2/backtests` wiring open (high; root gap 0012) | `tantra-cli` `backtest_gen.rs` |
+| [0015](0015-wasm-xirr-twrr-and-lot-sip-bindings.md) | `tantra-ui-api-wasm` lacks `xirr` / `twrrSeries` and discrete lot-SIP rebalance browser bindings from `tantra-ledger` (medium; consumer `tantra-ui-web` gap 0093) | `tantra-ui-api-wasm` |
 
 ## Closed
 
