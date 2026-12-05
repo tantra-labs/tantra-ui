@@ -105,7 +105,7 @@ impl PaperSession {
     }
 
     /// Signed net positions per instrument.
-    pub fn positions(&self) -> &HashMap<InstrumentId, Decimal> {
+    pub fn positions(&self) -> HashMap<InstrumentId, Decimal> {
         self.exchange.positions()
     }
 
