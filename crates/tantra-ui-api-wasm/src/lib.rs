@@ -66,6 +66,6 @@ pub use margin::margin_required;
 pub use pairing::pair_series;
 pub use paper::PaperSession;
 pub use payoff::{OptionType, payoff};
-pub use pricing::{notional, pnl};
+pub use pricing::{PricingModelKind, notional, option_greeks, pnl};
 pub use replay::{PositionView, replay_ticks};
 pub use screener::{ScanError, apply_scan};

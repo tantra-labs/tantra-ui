@@ -170,3 +170,59 @@ pub fn round_trip_fees_js(
     .map_err(|e| JsValue::from_str(&e.to_string()))?;
     serde_json::to_string(&fees).map_err(|e| JsValue::from_str(&e.to_string()))
 }
+
+fn parse_dec(s: &str) -> Result<Decimal, JsValue> {
+    Decimal::from_str(s).map_err(|e| JsValue::from_str(&format!("invalid decimal {s:?}: {e}")))
+}
+
+/// JS-facing option price + Greeks. `kind` is "call"/"put", `model` is
+/// "black_scholes"/"black76"; numeric args are decimal strings. Returns a JSON
+/// object of decimal strings `{price,delta,gamma,theta,vega,rho}` in Rust units
+/// (theta per year, vega/rho per 1.0).
+#[allow(clippy::too_many_arguments)]
+#[wasm_bindgen(js_name = optionGreeks)]
+pub fn option_greeks_js(
+    kind: &str,
+    model: &str,
+    spot: &str,
+    strike: &str,
+    t_years: &str,
+    rate: &str,
+    dividend_yield: &str,
+    vol: &str,
+) -> Result<String, JsValue> {
+    let kind = match kind {
+        "call" => tantra_core::OptionType::Call,
+        "put" => tantra_core::OptionType::Put,
+        other => return Err(JsValue::from_str(&format!("invalid option kind {other:?}"))),
+    };
+    let model = match model {
+        "black_scholes" => crate::pricing::PricingModelKind::BlackScholes,
+        "black76" => crate::pricing::PricingModelKind::Black76,
+        other => {
+            return Err(JsValue::from_str(&format!(
+                "invalid pricing model {other:?}"
+            )));
+        }
+    };
+    let g = crate::pricing::option_greeks(
+        kind,
+        model,
+        parse_dec(spot)?,
+        parse_dec(strike)?,
+        parse_dec(t_years)?,
+        parse_dec(rate)?,
+        parse_dec(dividend_yield)?,
+        parse_dec(vol)?,
+    )
+    .map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let obj = serde_json::json!({
+        "price": g.price.to_string(),
+        "delta": g.delta.to_string(),
+        "gamma": g.gamma.to_string(),
+        "theta": g.theta.to_string(),
+        "vega": g.vega.to_string(),
+        "rho": g.rho.to_string(),
+    });
+    Ok(obj.to_string())
+}
