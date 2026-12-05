@@ -13,6 +13,7 @@ use rust_decimal::Decimal;
 use rust_decimal::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use tantra_core::analytics::special::norm_cdf;
 
 pub use tantra_core::analytics::ValidationBlock;
 use tantra_core::{
@@ -495,31 +496,6 @@ pub fn calculate_max_drawdown(equity: &[Decimal]) -> Decimal {
     }
 
     max_dd.round_dp(2)
-}
-
-/// Standard normal CDF approximation (Abramowitz & Stegun).
-fn norm_cdf(z: f64) -> f64 {
-    if z < -7.0 {
-        return 0.0;
-    }
-    if z > 7.0 {
-        return 1.0;
-    }
-
-    let x = z.abs();
-    let b1 = 0.319381530;
-    let b2 = -0.356563782;
-    let b3 = 1.781477937;
-    let b4 = -1.821255978;
-    let b5 = 1.330274429;
-    let p = 0.2316419;
-    let c = 0.3989422804014327; // 1 / sqrt(2 * pi)
-
-    let t = 1.0 / (1.0 + p * x);
-    let poly = t * (b1 + t * (b2 + t * (b3 + t * (b4 + t * b5))));
-    let phi = 1.0 - c * (-0.5 * x * x).exp() * poly;
-
-    if z >= 0.0 { phi } else { 1.0 - phi }
 }
 
 /// Calculates Deflated Sharpe Ratio (DSR) confidence against multiple-testing selection bias.
