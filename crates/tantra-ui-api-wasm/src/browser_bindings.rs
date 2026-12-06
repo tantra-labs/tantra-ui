@@ -247,3 +247,111 @@ pub fn option_greeks_js(
     });
     Ok(obj.to_string())
 }
+
+fn to_json<T: serde::Serialize>(v: &T) -> Result<String, JsValue> {
+    serde_json::to_string(v).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+fn js_err(e: crate::bindings::ApiError) -> JsValue {
+    JsValue::from_str(&e.to_string())
+}
+
+fn opt_str(v: Option<Decimal>) -> Option<String> {
+    v.map(|d| d.to_string())
+}
+
+fn triples(rows: Vec<Option<(Decimal, Decimal, Decimal)>>) -> Vec<Option<[String; 3]>> {
+    rows.into_iter()
+        .map(|r| r.map(|(a, b, c)| [a.to_string(), b.to_string(), c.to_string()]))
+        .collect()
+}
+
+/// JS-facing Bollinger Bands. Rows are null or `[upper, middle, lower]`.
+#[wasm_bindgen(js_name = bollinger)]
+pub fn bollinger_js(values_json: &str, period: usize, k_str: &str) -> Result<String, JsValue> {
+    let values = parse_decimals(values_json)?;
+    let k = Decimal::from_str(k_str)
+        .map_err(|e| JsValue::from_str(&format!("invalid decimal {k_str:?}: {e}")))?;
+    to_json(&triples(
+        indicators::bollinger(&values, period, k).map_err(js_err)?,
+    ))
+}
+
+/// JS-facing MACD. Rows are null or `[macd, signal, histogram]`.
+#[wasm_bindgen(js_name = macd)]
+pub fn macd_js(
+    values_json: &str,
+    fast: usize,
+    slow: usize,
+    signal: usize,
+) -> Result<String, JsValue> {
+    let values = parse_decimals(values_json)?;
+    to_json(&triples(
+        indicators::macd(&values, fast, slow, signal).map_err(js_err)?,
+    ))
+}
+
+/// JS-facing ATR. Returns a JSON array of nullable decimal strings.
+#[wasm_bindgen(js_name = atr)]
+pub fn atr_js(
+    highs_json: &str,
+    lows_json: &str,
+    closes_json: &str,
+    period: usize,
+) -> Result<String, JsValue> {
+    let (h, l, c) = (
+        parse_decimals(highs_json)?,
+        parse_decimals(lows_json)?,
+        parse_decimals(closes_json)?,
+    );
+    let out: Vec<Option<String>> = indicators::atr(&h, &l, &c, period)
+        .map_err(js_err)?
+        .into_iter()
+        .map(opt_str)
+        .collect();
+    to_json(&out)
+}
+
+/// JS-facing ADX. Returns a JSON array of nullable decimal strings.
+#[wasm_bindgen(js_name = adx)]
+pub fn adx_js(
+    highs_json: &str,
+    lows_json: &str,
+    closes_json: &str,
+    period: usize,
+) -> Result<String, JsValue> {
+    let (h, l, c) = (
+        parse_decimals(highs_json)?,
+        parse_decimals(lows_json)?,
+        parse_decimals(closes_json)?,
+    );
+    let out: Vec<Option<String>> = indicators::adx(&h, &l, &c, period)
+        .map_err(js_err)?
+        .into_iter()
+        .map(opt_str)
+        .collect();
+    to_json(&out)
+}
+
+/// JS-facing Stochastic. Rows are null or `[k, d]` where `d` may be null.
+#[wasm_bindgen(js_name = stochastic)]
+pub fn stochastic_js(
+    highs_json: &str,
+    lows_json: &str,
+    closes_json: &str,
+    k_period: usize,
+    d_period: usize,
+) -> Result<String, JsValue> {
+    let (h, l, c) = (
+        parse_decimals(highs_json)?,
+        parse_decimals(lows_json)?,
+        parse_decimals(closes_json)?,
+    );
+    let out: Vec<Option<(String, Option<String>)>> =
+        indicators::stochastic(&h, &l, &c, k_period, d_period)
+            .map_err(js_err)?
+            .into_iter()
+            .map(|r| r.map(|(k, d)| (k.to_string(), opt_str(d))))
+            .collect();
+    to_json(&out)
+}
