@@ -34,6 +34,27 @@ pub fn sma_js(values_json: &str, period: usize) -> Result<String, JsValue> {
     serde_json::to_string(&as_strings).map_err(|e| JsValue::from_str(&e.to_string()))
 }
 
+/// JS-facing EMA. Returns a JSON array of decimal strings (same length as input).
+#[wasm_bindgen(js_name = ema)]
+pub fn ema_js(values_json: &str, period: usize) -> Result<String, JsValue> {
+    let values = parse_decimals(values_json)?;
+    let result = indicators::ema(&values, period).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let as_strings: Vec<String> = result.into_iter().map(|d| d.to_string()).collect();
+    serde_json::to_string(&as_strings).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
+/// JS-facing Wilder RSI. Returns a JSON array of nullable decimal strings.
+#[wasm_bindgen(js_name = rsi)]
+pub fn rsi_js(values_json: &str, period: usize) -> Result<String, JsValue> {
+    let values = parse_decimals(values_json)?;
+    let result = indicators::rsi(&values, period).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let as_strings: Vec<Option<String>> = result
+        .into_iter()
+        .map(|v| v.map(|d| d.to_string()))
+        .collect();
+    serde_json::to_string(&as_strings).map_err(|e| JsValue::from_str(&e.to_string()))
+}
+
 /// JS-facing Sharpe ratio. `returns_json` is a JSON array of decimal strings.
 /// Returns a decimal string.
 #[wasm_bindgen(js_name = sharpeRatio)]
