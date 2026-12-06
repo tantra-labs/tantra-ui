@@ -2,57 +2,58 @@
 //! correlation, beta, and realized volatility over exact Decimal return series.
 
 use rust_decimal::Decimal;
-use rust_decimal::MathematicalOps;
 
 use crate::bindings::{ApiError, ApiResult};
 
-/// Compute the annualized Sharpe ratio of a per-period return series.
-///
-/// Uses the sample (n−1) standard deviation. Returns [`ApiError::InsufficientData`]
-/// when there are fewer than 2 returns or the standard deviation is zero.
-pub fn sharpe_ratio(returns: &[Decimal], periods_per_year: u32) -> ApiResult<Decimal> {
-    if returns.len() < 2 {
-        return Err(ApiError::InsufficientData);
+/// Map a core quant failure onto the binding error: insufficient data and
+/// zero-denominator (constant / no-downside series) both surface as
+/// [`ApiError::InsufficientData`]; everything else is an invalid argument.
+fn map_ratio_error(err: tantra_core::QuantError) -> ApiError {
+    match err {
+        tantra_core::QuantError::InsufficientData { .. }
+        | tantra_core::QuantError::DivisionByZero => ApiError::InsufficientData,
+        other => ApiError::InvalidArgument(other.to_string()),
     }
-    if periods_per_year == 0 {
-        return Err(ApiError::InvalidArgument(
-            "periods_per_year must be > 0".to_string(),
-        ));
-    }
-    let mean = mean(returns);
-    let variance = variance(returns, mean)?;
-    let Some(std) = variance.sqrt() else {
-        return Err(ApiError::InsufficientData);
-    };
-    if std.is_zero() {
-        return Err(ApiError::InsufficientData);
-    }
-    let scale = Decimal::from(periods_per_year).sqrt().unwrap_or_default();
-    Ok((mean / std) * scale)
 }
 
-/// Compute the Sortino ratio using only downside deviation.
-pub fn sortino_ratio(returns: &[Decimal], periods_per_year: u32) -> ApiResult<Decimal> {
-    if returns.len() < 2 {
-        return Err(ApiError::InsufficientData);
-    }
+fn require_periods(periods_per_year: u32) -> ApiResult<()> {
     if periods_per_year == 0 {
         return Err(ApiError::InvalidArgument(
             "periods_per_year must be > 0".to_string(),
         ));
     }
-    let mean = mean(returns);
-    let downside = downside_deviation(returns, mean)?;
-    if downside.is_zero() {
-        return Err(ApiError::InsufficientData);
-    }
-    let scale = Decimal::from(periods_per_year).sqrt().unwrap_or_default();
-    Ok((mean / downside) * scale)
+    Ok(())
+}
+
+/// Annualized Sharpe ratio of a per-period return series with a zero
+/// risk-free rate (`tantra_core::sharpe_ratio`, sample n-1 standard deviation).
+///
+/// Returns [`ApiError::InsufficientData`] when there are fewer than 2 returns
+/// or the standard deviation is zero.
+pub fn sharpe_ratio(returns: &[Decimal], periods_per_year: u32) -> ApiResult<Decimal> {
+    require_periods(periods_per_year)?;
+    let series: tantra_core::QuantSeries = returns.to_vec().into();
+    tantra_core::sharpe_ratio(&series, Decimal::ZERO, Decimal::from(periods_per_year))
+        .map_err(map_ratio_error)
+}
+
+/// Annualized Sortino ratio with a zero target (`tantra_core::sortino_ratio`).
+///
+/// Definition (gap 0015): downside deviation is `sqrt(sum(min(r, 0)^2) / n)`
+/// over all `n` observations, and the numerator is `mean(r)`. This replaces
+/// the earlier local variant that measured downside about the series mean
+/// over only the below-mean count.
+pub fn sortino_ratio(returns: &[Decimal], periods_per_year: u32) -> ApiResult<Decimal> {
+    require_periods(periods_per_year)?;
+    let series: tantra_core::QuantSeries = returns.to_vec().into();
+    tantra_core::sortino_ratio(&series, Decimal::ZERO, Decimal::from(periods_per_year))
+        .map_err(map_ratio_error)
 }
 
 /// Maximum drawdown of an equity/price series (as a positive fraction, e.g.
 /// `0.25` for a 25% drawdown). Returns 0 for a monotonic (never declining)
-/// series.
+/// series. Unlike `tantra_core::max_drawdown` (which errors on a zero peak),
+/// zero peaks are skipped here, so this stays a local implementation.
 pub fn drawdown(equity: &[Decimal]) -> ApiResult<Decimal> {
     if equity.is_empty() {
         return Err(ApiError::InsufficientData);
@@ -123,35 +124,4 @@ pub fn realized_volatility(returns: &[Decimal], periods_per_year: u32) -> ApiRes
     let series: tantra_core::QuantSeries = returns.to_vec().into();
     tantra_core::realized_volatility(&series, Decimal::from(periods_per_year))
         .map_err(ApiError::from)
-}
-
-fn mean(values: &[Decimal]) -> Decimal {
-    values.iter().sum::<Decimal>() / Decimal::from(values.len())
-}
-
-fn variance(values: &[Decimal], mean: Decimal) -> ApiResult<Decimal> {
-    let sum_sq = values
-        .iter()
-        .map(|v| {
-            let d = *v - mean;
-            d * d
-        })
-        .sum::<Decimal>();
-    Ok(sum_sq / Decimal::from(values.len().saturating_sub(1)))
-}
-
-fn downside_deviation(values: &[Decimal], mean: Decimal) -> ApiResult<Decimal> {
-    let mut sum_sq = Decimal::ZERO;
-    let mut count = 0u32;
-    for v in values {
-        if *v < mean {
-            let d = mean - *v;
-            sum_sq += d * d;
-            count += 1;
-        }
-    }
-    if count == 0 {
-        return Err(ApiError::InsufficientData);
-    }
-    Ok((sum_sq / Decimal::from(count)).sqrt().unwrap_or_default())
 }

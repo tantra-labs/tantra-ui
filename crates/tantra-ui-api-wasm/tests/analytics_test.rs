@@ -52,6 +52,7 @@ fn sortino_positive_for_uptrending_series() {
         dec("0.015"),
         dec("0.03"),
         dec("0.02"),
+        dec("-0.005"),
     ];
     let s = sortino_ratio(&returns, 252).unwrap();
     assert!(s > Decimal::ZERO);
@@ -126,4 +127,35 @@ fn extended_quant_wrappers_work() {
     assert!(realized_volatility(&asset, 252).unwrap() > Decimal::ZERO);
     let equity = vec![dec("100"), dec("120"), dec("90")];
     assert_eq!(max_drawdown(&equity).unwrap(), dec("0.25"));
+}
+
+#[test]
+fn sharpe_and_sortino_match_core_kernel() {
+    let returns = vec![
+        dec("0.02"),
+        dec("-0.01"),
+        dec("0.03"),
+        dec("-0.02"),
+        dec("0.015"),
+    ];
+    let series: tantra_core::QuantSeries = returns.clone().into();
+    let factor = Decimal::from(252u32);
+    assert_eq!(
+        sharpe_ratio(&returns, 252).unwrap(),
+        tantra_core::sharpe_ratio(&series, Decimal::ZERO, factor).unwrap()
+    );
+    assert_eq!(
+        sortino_ratio(&returns, 252).unwrap(),
+        tantra_core::sortino_ratio(&series, Decimal::ZERO, factor).unwrap()
+    );
+}
+
+#[test]
+fn sortino_without_downside_is_insufficient_data() {
+    // Gap 0015: target-0 downside; an all-positive series has none.
+    let returns = vec![dec("0.01"), dec("0.02"), dec("0.03")];
+    assert_eq!(
+        sortino_ratio(&returns, 252),
+        Err(ApiError::InsufficientData)
+    );
 }
