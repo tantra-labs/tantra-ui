@@ -119,3 +119,68 @@ fn invalid_arguments_rejected() {
     assert!(bad(adx(&v, &v, &short, 3).unwrap_err()));
     assert!(bad(stochastic(&short, &v, &v, 3, 2).unwrap_err()));
 }
+
+fn bars_hlc(c: &Value) -> (Vec<Decimal>, Vec<Decimal>, Vec<Decimal>) {
+    let rows = c["bars"].as_array().expect("bars");
+    let col = |i: usize| rows.iter().map(|r| dec(&r[i])).collect::<Vec<_>>();
+    (col(1), col(2), col(3))
+}
+
+#[test]
+fn atr_adx_stochastic_match_golden_fixture() {
+    let root: Value = serde_json::from_str(FIXTURE).expect("fixture json");
+    let (mut na, mut nx, mut ns) = (0, 0, 0);
+    for c in root["cases"].as_array().expect("cases") {
+        let name = c["case"].as_str().unwrap_or("?");
+        let want = c["values"].as_array().unwrap();
+        let kind = c["indicator"].as_str().unwrap_or("");
+        if !matches!(kind, "ATR" | "ADX" | "Stochastic") {
+            continue;
+        }
+        let (h, l, cl) = bars_hlc(c);
+        let p = c["params"]["period"].as_u64().unwrap() as usize;
+        match kind {
+            "ATR" | "ADX" => {
+                let got = if kind == "ATR" {
+                    atr(&h, &l, &cl, p).expect("atr")
+                } else {
+                    adx(&h, &l, &cl, p).expect("adx")
+                };
+                assert_eq!(got.len(), want.len(), "{kind} {name}");
+                for (i, (g, w)) in got.iter().zip(want).enumerate() {
+                    match (g, w.is_null()) {
+                        (None, true) => {}
+                        (Some(v), false) => close(*v, w, &format!("{kind} {name} {i}")),
+                        _ => panic!("{kind} {name}: row {i} null mismatch"),
+                    }
+                }
+                if kind == "ATR" {
+                    na += 1;
+                } else {
+                    nx += 1;
+                }
+            }
+            _ => {
+                let dp = c["params"]["d_period"].as_u64().unwrap() as usize;
+                let got = stochastic(&h, &l, &cl, p, dp).expect("stochastic");
+                assert_eq!(got.len(), want.len(), "{name}");
+                for (i, (g, w)) in got.iter().zip(want).enumerate() {
+                    match (g, w.is_null()) {
+                        (None, true) => {}
+                        (Some((k, d)), false) => {
+                            close(*k, &w["k"], &format!("{name} k {i}"));
+                            match (d, w["d"].is_null()) {
+                                (None, true) => {}
+                                (Some(d), false) => close(*d, &w["d"], &format!("{name} d {i}")),
+                                _ => panic!("{name}: row {i} d null mismatch"),
+                            }
+                        }
+                        _ => panic!("{name}: row {i} null mismatch"),
+                    }
+                }
+                ns += 1;
+            }
+        }
+    }
+    assert_eq!((na, nx, ns), (4, 4, 4), "atr/adx/stochastic case counts");
+}
