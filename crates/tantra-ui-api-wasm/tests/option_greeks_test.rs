@@ -18,7 +18,10 @@ fn close(a: Decimal, b: &str, tol: &str) {
 fn bs(
     kind: OptionType,
     vol: &str,
-) -> Result<tantra_market_finance::pricing::Greeks, tantra_market_finance::pricing::PricingError> {
+) -> Result<
+    tantra_market_compute::finance::pricing::Greeks,
+    tantra_market_compute::finance::pricing::PricingError,
+> {
     option_greeks(
         kind,
         PricingModelKind::BlackScholes,

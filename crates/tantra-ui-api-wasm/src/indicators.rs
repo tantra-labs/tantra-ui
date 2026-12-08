@@ -2,7 +2,7 @@
 
 use rust_decimal::Decimal;
 
-use tantra_market_indicators::{
+use tantra_market_compute::indicators::{
     Adx, Atr, BollingerBands, Ema, EmaSeed, Indicator, Macd, Rsi, Stochastic,
 };
 
@@ -35,7 +35,7 @@ pub fn sma(values: &[Decimal], period: usize) -> Result<Vec<Option<Decimal>>, Ap
 /// Exponential moving average with smoothing factor `2 / (period + 1)`.
 ///
 /// Output has the same length as the input. The first value seeds the EMA.
-/// Delegates to canonical `tantra_market_indicators::Ema`.
+/// Delegates to canonical `tantra_market_compute::indicators::Ema`.
 pub fn ema(values: &[Decimal], period: usize) -> Result<Vec<Decimal>, ApiError> {
     if period == 0 {
         return Err(ApiError::InvalidArgument("period must be > 0".to_string()));
@@ -45,7 +45,7 @@ pub fn ema(values: &[Decimal], period: usize) -> Result<Vec<Decimal>, ApiError> 
 }
 
 /// Wilder Relative Strength Index; first value at index `period`.
-/// Delegates to canonical `tantra_market_indicators::Rsi`.
+/// Delegates to canonical `tantra_market_compute::indicators::Rsi`.
 pub fn rsi(values: &[Decimal], period: usize) -> Result<Vec<Option<Decimal>>, ApiError> {
     if period == 0 {
         return Err(ApiError::InvalidArgument("period must be > 0".to_string()));

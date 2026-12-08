@@ -7,7 +7,7 @@ use tantra_core::{
     Exchange, FeeEstimateRequest, FeeProduct, FeeSchedulePort, InstrumentId, InstrumentKind,
     OrderSide, Price, Quantity,
 };
-use tantra_market_finance::india::costs::IndiaFeeSchedule;
+use tantra_market_compute::finance::india::costs::IndiaFeeSchedule;
 use tantra_ui_core::strategy::{
     StrategyBridge, StrategyDescriptor, StrategyParameterSpec, StrategySourceKind, TradeBias,
     calculate_deflated_sharpe, calculate_max_drawdown, calculate_risk_sizing, calculate_sharpe,

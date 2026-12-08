@@ -1,6 +1,6 @@
 //! Fee and position-sizing bindings.
 //!
-//! Thin delegation to the canonical `tantra-market-finance` India fee schedule
+//! Thin delegation to the canonical `tantra-market-compute` India fee schedule
 //! and `tantra_core::calculate_position_size`, so both Rust WASM callers and the
 //! Next.js web UI share one statutory fee schedule.
 
@@ -13,7 +13,7 @@ use tantra_core::{
     InstrumentKind, OrderSide, PositionSizingRequest, PositionSizingResult, Price, Quantity,
     calculate_position_size,
 };
-use tantra_market_finance::india::costs::IndiaFeeSchedule;
+use tantra_market_compute::finance::india::costs::IndiaFeeSchedule;
 
 use crate::bindings::{ApiError, ApiResult};
 

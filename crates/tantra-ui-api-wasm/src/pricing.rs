@@ -3,7 +3,7 @@
 use rust_decimal::Decimal;
 use tantra_core::OptionType as CoreOptionType;
 use tantra_core::types::{InstrumentId, Money, Price, Quantity};
-use tantra_market_finance::pricing::{
+use tantra_market_compute::finance::pricing::{
     Black76Model, BlackScholesModel, Greeks, PriceParams, PricingError, PricingModel,
 };
 

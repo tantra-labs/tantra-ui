@@ -23,6 +23,7 @@ fn make_bars() -> Vec<Bar> {
             close: Price::try_new(dec(c)).unwrap(),
             volume: Quantity::from_u64(100 + i as u64),
             timestamp: tantra_core::chrono::Utc::now(),
+            interval: tantra_core::Timeframe::D1,
         })
         .collect()
 }

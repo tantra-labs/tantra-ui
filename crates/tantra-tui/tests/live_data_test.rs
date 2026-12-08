@@ -104,6 +104,7 @@ fn bar_computes_change_against_previous_close() {
         close: price(close),
         volume: qty("100"),
         timestamp: now(),
+        interval: tantra_core::Timeframe::D1,
     };
 
     live.apply_event(&ClientEvent::Bar(bar("100")));

@@ -21,7 +21,7 @@ use tantra_core::{
     OrderSide, PositionSide, PositionSizingRequest, Price, Quantity, RiskBudget, SizingMethod,
     calculate_position_size,
 };
-use tantra_market_finance::india::costs::IndiaFeeSchedule;
+use tantra_market_compute::finance::india::costs::IndiaFeeSchedule;
 
 /// Origin source of a strategy definition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

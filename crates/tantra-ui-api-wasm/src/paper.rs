@@ -239,5 +239,6 @@ fn demo_bar(
         close: Price::from_rupees(close).expect("price"),
         volume: Quantity::from_u64(volume),
         timestamp: ts,
+        interval: tantra_core::Timeframe::D1,
     }
 }

@@ -59,6 +59,7 @@ pub fn reliance_bars(n: usize) -> Vec<Bar> {
             close: Price::try_new(close).expect("valid price"),
             volume: Quantity::from_u64(10_000 + u64::from(i as u32) * 250),
             timestamp: ts,
+            interval: tantra_core::Timeframe::M1,
         });
         ts += chrono::Duration::minutes(1);
     }

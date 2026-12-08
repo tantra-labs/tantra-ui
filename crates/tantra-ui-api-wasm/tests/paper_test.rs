@@ -67,6 +67,7 @@ fn limit_buy_fills_when_bar_crosses_limit() {
         close: Price::from_rupees("90").unwrap(),
         volume: Quantity::from_u64(1000),
         timestamp: ts0,
+        interval: tantra_core::Timeframe::D1,
     };
     session.feed_bar(&bar, ts0);
 

@@ -18,6 +18,7 @@ fn bar(open: &str, high: &str, low: &str, close: &str) -> Bar {
         close: Price::try_new(dec(close)).unwrap(),
         volume: Quantity::from_u64(1000),
         timestamp: tantra_core::chrono::Utc::now(),
+        interval: tantra_core::Timeframe::D1,
     }
 }
 

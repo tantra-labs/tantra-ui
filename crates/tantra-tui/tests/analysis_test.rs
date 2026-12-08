@@ -107,6 +107,7 @@ fn price_history_grows_and_caps() {
             close: px,
             volume: Quantity::try_new(Decimal::from(1)).unwrap(),
             timestamp: Utc::now(),
+            interval: tantra_core::Timeframe::D1,
         }));
     }
     let sym = format!("{inst}");

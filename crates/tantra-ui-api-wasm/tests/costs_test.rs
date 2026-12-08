@@ -7,7 +7,7 @@ use tantra_core::{
     Exchange, FeeEstimateRequest, FeeProduct, FeeSchedulePort, InstrumentId, InstrumentKind, Money,
     OrderSide, PositionSide, PositionSizingRequest, Price, Quantity, RiskBudget, SizingMethod,
 };
-use tantra_market_finance::india::costs::IndiaFeeSchedule;
+use tantra_market_compute::finance::india::costs::IndiaFeeSchedule;
 use tantra_ui_api_wasm::{
     FEE_SCHEDULE_ID, FeeInputError, order_fees, order_fees_str, position_size, round_trip_fees,
     round_trip_fees_str,

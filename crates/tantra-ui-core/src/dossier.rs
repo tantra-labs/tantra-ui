@@ -369,7 +369,16 @@ fn sip(
     let dates = schedule
         .scheduled_dates()
         .map_err(|e| DossierViewError::Schedule(e.to_string()))?;
-    let periodic = schedule.periodic_amount().amount();
+    // Basket-lot sizing (gap 0014) has no fixed installment amount; fail closed
+    // rather than invent a zero.
+    let periodic = schedule
+        .periodic_amount()
+        .ok_or_else(|| {
+            DossierViewError::Schedule(
+                "schedule uses basket-lot sizing; no fixed installment amount".to_string(),
+            )
+        })?
+        .amount();
     let initial = schedule.initial_capital().amount();
     // If dates cover exactly the installments, the initial capital rides on the
     // first date; otherwise it is the first (extra) row on its own.
