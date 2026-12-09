@@ -3,8 +3,8 @@
 > **Status**: reference — written by one agent after a hands-on session against a live product
 > the user has an account on, intended to be read by whoever builds out `tantra-tui`'s
 > `AgentChat` tab, `tantra-cli`'s `Ask` command, and `tantra-agent-chat`.
-> **Depends on reading**: [`0001-agent-chat-terminal-from-artha.md`](./0001-agent-chat-terminal-from-artha.md)
-> (crate split and scope correction) and `tantra-agent/docs/design/0001-chat-assistant-and-superset-capabilities.md`
+> **Depends on reading**: `0001-agent-chat-terminal-from-artha.md` (implemented; see `./README.md`
+> for crate split and scope correction) and `tantra-agent/docs/design/0001-chat-assistant-and-superset-capabilities.md`
 > (the `tantra-agent-chat` / `tantra-agent-chat-tools` design this doc's features ultimately
 > have to be implemented against). **This doc inherits that design's implementation gate: none of
 > this is to be built until the `honba-*` migrations (Milestones 3.1 and 3.2) are complete.**
