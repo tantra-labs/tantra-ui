@@ -720,6 +720,7 @@ impl TuiApp {
             PaneBody::Research {
                 dossier_id: u.dossier_id,
                 lines: u.lines,
+                vm: u.vm,
             },
         ));
     }

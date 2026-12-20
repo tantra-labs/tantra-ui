@@ -23,6 +23,7 @@ pub mod agent_link;
 pub mod analysis;
 pub mod analysis_view;
 pub mod app;
+pub mod dossier_view;
 pub mod keybindings;
 pub mod layout;
 pub mod live_data;

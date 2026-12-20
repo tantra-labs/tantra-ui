@@ -11,6 +11,7 @@ fn update(id: &str, line: &str) -> ResearchUpdate {
         dossier_id: id.into(),
         title: format!("Research · {id}"),
         lines: vec![line.into()],
+        vm: None,
     }
 }
 
@@ -46,6 +47,7 @@ fn pane(id: &str) -> Pane {
         PaneBody::Research {
             dossier_id: id.into(),
             lines: vec![],
+            vm: None,
         },
     )
 }

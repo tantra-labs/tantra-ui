@@ -42,6 +42,8 @@ pub struct ResearchUpdate {
     pub title: String,
     /// Text lines.
     pub lines: Vec<String>,
+    /// View model backing the seal table and payoff chart.
+    pub vm: Option<Box<ResearchDossierViewModel>>,
 }
 
 /// The subscribe frame for the `research` channel (all dossiers).
@@ -64,6 +66,7 @@ pub fn research_update(vm: &ResearchDossierViewModel) -> ResearchUpdate {
         dossier_id: vm.dossier_id.clone(),
         title: format!("Research · {}", vm.use_case_label),
         lines: dossier_text_lines(vm),
+        vm: Some(Box::new(vm.clone())),
     }
 }
 

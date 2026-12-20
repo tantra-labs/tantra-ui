@@ -51,6 +51,8 @@ pub enum PaneBody {
     Research {
         dossier_id: String,
         lines: Vec<String>,
+        /// View model for the seal table and payoff chart, when available.
+        vm: Option<Box<tantra_ui_core::ResearchDossierViewModel>>,
     },
 }
 

@@ -42,6 +42,13 @@ pub fn draw_pane(frame: &mut Frame, area: Rect, app: &TuiApp) {
             let lines = help_lines(app, topic.as_deref());
             draw_text(frame, body_area, "Help", lines, pane.scroll);
         }
+        PaneBody::Research {
+            lines,
+            vm: Some(vm),
+            ..
+        } => {
+            crate::dossier_view::draw_dossier(frame, body_area, &pane.title, lines, pane.scroll, vm)
+        }
         PaneBody::Info { lines } | PaneBody::Research { lines, .. } => {
             let lines: Vec<Line> = lines.iter().map(|l| Line::from(l.clone())).collect();
             draw_text(frame, body_area, &pane.title, lines, pane.scroll);

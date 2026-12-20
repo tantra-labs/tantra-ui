@@ -9,7 +9,7 @@ Every gap filed in this repo, newest last. See
 | :--- | :--- | :--- |
 | [0009](0009-tui-panic-guard-and-async-loop.md) | TUI session reconnect still awaited inline; pty panic smoke test manual (medium, narrowed) | `tantra-tui` |
 | [0011](0011-ui-core-purity.md) | `tantra-ui-core` purity: TUI manifest source injection, manifest-only run, wasm CI job remain (medium, narrowed) | `tantra-ui-core` |
-| [0012](0012-deduplicate-ui-core-sizing-fees-and-add-dossier-primitives.md) | `tantra-ui-core` duplicates sizing/fee math and lacks WASM/TUI `ResearchDossier` & option-payoff primitives (high; plan `0012`, root plan `0024`) | `tantra-ui-core`, `tantra-ui-charts`, `tantra-tui`, `tantra-cli` |
+| [0012](0012-deduplicate-ui-core-sizing-fees-and-add-dossier-primitives.md) | `tantra ask` still bypasses `AcpClient`; TUI SIP fan chart and wasm sizing/fee exposure remain (medium, narrowed; plan `0012`, root plan `0024`) | `tantra-ui-core`, `tantra-ui-charts`, `tantra-tui`, `tantra-cli` |
 | [0013](0013-serve-approval-queue-flag.md) | `tantra serve` has no flag to enable the runtime order approval queue (medium; consumer `tantra-ui-web` gap 0088) | `tantra-cli` |
 | [0014](0014-ask-backtest-python-synthetic-bars.md) | `tantra ask` explicit-symbol backtests run via runtime `/api/v2/backtests` (tantra-runtime `36f1d09`); named universes + rebalance cadence still unavailable, blocked on tantra-runtime gap 0056 (high; root gap 0012) | `tantra-cli` `backtest_gen.rs` |
 | [0015](0015-wasm-xirr-twrr-and-lot-sip-bindings.md) | `tantra-ui-api-wasm` lacks `xirr` / `twrrSeries` and discrete lot-SIP rebalance browser bindings from `tantra-ledger` (medium; consumer `tantra-ui-web` gap 0093) | `tantra-ui-api-wasm` |
