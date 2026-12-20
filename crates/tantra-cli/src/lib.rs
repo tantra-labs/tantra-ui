@@ -28,6 +28,7 @@ pub mod paper;
 pub mod runner;
 pub mod scan;
 pub mod strategy_bridge;
+pub mod strategy_source_fs;
 pub mod study_loop;
 
 pub use args::{

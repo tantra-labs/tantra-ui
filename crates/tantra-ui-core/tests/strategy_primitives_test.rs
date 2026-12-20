@@ -292,3 +292,22 @@ fn equity_curve_is_real_normalized_series() {
         assert!(last <= first, "first={first} last={last}");
     }
 }
+
+#[test]
+fn builtin_source_matches_builtin_registry_and_discovery() {
+    use tantra_ui_core::strategy::{BuiltinStrategySource, StrategySource};
+    let ids = |v: Vec<tantra_ui_core::strategy::StrategyDescriptor>| {
+        v.into_iter().map(|d| d.id).collect::<Vec<_>>()
+    };
+    let via_trait = ids(BuiltinStrategySource.list().unwrap());
+    assert_eq!(via_trait, ids(StrategyBridge::builtin_strategies()));
+    assert_eq!(via_trait, ids(StrategyBridge::discover_strategies()));
+    let merged = StrategyBridge::discover_from(&[&BuiltinStrategySource]).unwrap();
+    assert_eq!(via_trait, ids(merged));
+}
+
+#[test]
+fn parse_manifest_is_pure_and_typed() {
+    assert!(StrategyBridge::parse_manifest("name = \"a\"").is_ok());
+    assert!(StrategyBridge::parse_manifest("garbage = [").is_err());
+}

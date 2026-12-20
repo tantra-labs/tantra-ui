@@ -320,3 +320,37 @@ fn test_cli_runner_strategy_suggest_json_and_text() {
         _ => panic!("expected StrategySuccess"),
     }
 }
+
+#[test]
+fn fs_source_overlays_manifest_on_builtins() {
+    use tantra_cli::strategy_source_fs::{FsStrategySource, discover_with_fs};
+    use tantra_ui_core::strategy::{BuiltinStrategySource, StrategySource};
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("x.toml"),
+        "name = \"manifest_x\"\nversion = \"1.2.3\"\n",
+    )
+    .unwrap();
+    let all = discover_with_fs(&FsStrategySource::new(vec![dir.path().to_path_buf()])).unwrap();
+    let builtin = BuiltinStrategySource.list().unwrap();
+    assert_eq!(all.len(), builtin.len() + 1);
+    assert!(all.iter().any(|s| s.id == "manifest_x"));
+    // Missing directories are skipped, leaving exactly the builtin set.
+    let only = discover_with_fs(&FsStrategySource::new(vec!["/nonexistent-dir".into()])).unwrap();
+    let ids = |v: &[tantra_ui_core::strategy::StrategyDescriptor]| {
+        v.iter().map(|s| s.id.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(ids(&only), ids(&builtin));
+}
+
+#[test]
+fn fs_source_malformed_manifest_is_typed_error() {
+    use tantra_cli::strategy_source_fs::FsStrategySource;
+    use tantra_ui_core::strategy::{StrategySource, StrategySourceError};
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("bad.toml"), "not = [valid").unwrap();
+    let err = FsStrategySource::new(vec![dir.path().to_path_buf()])
+        .list()
+        .unwrap_err();
+    assert!(matches!(err, StrategySourceError::Malformed(_)));
+}

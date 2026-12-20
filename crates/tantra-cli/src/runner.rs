@@ -2019,7 +2019,10 @@ fn save_mcp_servers(path: &Path, servers: &[McpServerRow]) -> Result<(), CliErro
 fn run_strategy(args: &StrategyArgs) -> Result<CommandOutcome, CliError> {
     match args {
         StrategyArgs::List => {
-            let strategies = StrategyBridge::discover_strategies();
+            let strategies = crate::strategy_source_fs::discover_with_fs(
+                &crate::strategy_source_fs::FsStrategySource::default(),
+            )
+            .map_err(|e| CliError::Execution(e.to_string()))?;
             let mut out = String::from(
                 "ID                NAME                             VERSION  SOURCE    TARGETS             PARAMETERS\n",
             );

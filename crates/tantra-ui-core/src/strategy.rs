@@ -4,10 +4,6 @@
 //! everywhere), no threads, no tokio, no blocking I/O. Used across CLI, TUI,
 //! and Leptos workstations.
 
-#[cfg(not(target_arch = "wasm32"))]
-use std::fs;
-use std::path::{Path, PathBuf};
-
 use chrono::{DateTime, Duration, Utc};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::*;
@@ -462,8 +458,7 @@ pub fn calculate_sharpe(returns: &[Decimal]) -> Decimal {
         var_acc += diff * diff;
     }
     let variance = var_acc / Decimal::from(returns.len() - 1);
-    let std_dev =
-        Decimal::from_f64(variance.to_f64().unwrap_or(0.0).sqrt()).unwrap_or(Decimal::ZERO);
+    let std_dev = variance.sqrt().unwrap_or(Decimal::ZERO);
 
     if std_dev.is_zero() {
         return Decimal::ZERO;
@@ -500,93 +495,112 @@ pub fn calculate_max_drawdown(equity: &[Decimal]) -> Decimal {
 
 /// Calculates Deflated Sharpe Ratio (DSR) confidence against multiple-testing selection bias.
 pub fn calculate_deflated_sharpe(sharpe: Decimal, num_trials: usize, num_bars: usize) -> Decimal {
-    let sr = sharpe.to_f64().unwrap_or(0.0);
-    let k = (num_trials as f64).max(1.0);
-    let t = (num_bars as f64).max(30.0);
+    float_metrics::deflated_sharpe_confidence(sharpe, num_trials, num_bars)
+}
 
-    // Expected maximum Sharpe under the null hypothesis of K independent trials
-    let e_max_sr = if k > 1.0 {
-        let log_k = k.ln();
-        (2.0 * log_k).sqrt() * 0.45
-    } else {
-        0.0
-    };
+/// Float-metric carve-out: statistical confidence metrics only; never money,
+/// quantity, fees or margin.
+///
+/// The Deflated Sharpe Ratio needs `ln` and the normal CDF (`erfc`), which
+/// have no exact `Decimal` form. The `f64` computation is confined here; the
+/// inputs and the result cross the module boundary as `Decimal`.
+mod float_metrics {
+    use super::{Decimal, FromPrimitive, ToPrimitive, norm_cdf};
 
-    let std_err = 1.0 / (t - 1.0).sqrt();
-    let z = (sr - e_max_sr) / std_err.max(0.0001);
-    let cdf = norm_cdf(z);
+    pub(super) fn deflated_sharpe_confidence(
+        sharpe: Decimal,
+        num_trials: usize,
+        num_bars: usize,
+    ) -> Decimal {
+        let sr = sharpe.to_f64().unwrap_or(0.0);
+        let k = (num_trials as f64).max(1.0);
+        let t = (num_bars as f64).max(30.0);
 
-    Decimal::from_f64(cdf)
-        .unwrap_or(Decimal::new(5, 1))
-        .round_dp(4)
+        // Expected maximum Sharpe under the null hypothesis of K independent trials
+        let e_max_sr = if k > 1.0 {
+            let log_k = k.ln();
+            (2.0 * log_k).sqrt() * 0.45
+        } else {
+            0.0
+        };
+
+        let std_err = 1.0 / (t - 1.0).sqrt();
+        let z = (sr - e_max_sr) / std_err.max(0.0001);
+        let cdf = norm_cdf(z);
+
+        Decimal::from_f64(cdf)
+            .unwrap_or(Decimal::new(5, 1))
+            .round_dp(4)
+    }
+}
+
+/// Failure listing strategies from a [`StrategySource`].
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum StrategySourceError {
+    /// The backing store could not be read; never reported as an empty list.
+    #[error("strategy source unavailable: {0}")]
+    Unavailable(String),
+    /// A manifest was present but could not be parsed.
+    #[error("malformed strategy manifest: {0}")]
+    Malformed(String),
+}
+
+/// Port: a provider of strategy descriptors (sync, I/O-free in core).
+///
+/// Hosts implement it over their own storage (filesystem in `tantra-cli`);
+/// wasm uses [`BuiltinStrategySource`].
+pub trait StrategySource: Send + Sync {
+    /// List the strategies this source provides.
+    fn list(&self) -> Result<Vec<StrategyDescriptor>, StrategySourceError>;
+}
+
+/// In-core source over the native built-in registry.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BuiltinStrategySource;
+
+impl StrategySource for BuiltinStrategySource {
+    fn list(&self) -> Result<Vec<StrategyDescriptor>, StrategySourceError> {
+        Ok(StrategyBridge::builtin_strategies())
+    }
 }
 
 /// High-level bridge for strategy discovery, backtesting, parameter tuning, and trade suggestions.
 pub struct StrategyBridge;
 
 impl StrategyBridge {
-    /// Discover all available strategies (native built-in strategies + scanned TOML manifests).
+    /// Discover the built-in strategies (I/O-free). Hosts that also scan
+    /// manifests use [`StrategyBridge::discover_from`] with their own sources.
     pub fn discover_strategies() -> Vec<StrategyDescriptor> {
-        // `mut` is only used by the host-side manifest scan below; on wasm the
-        // scan body is cfg'd out and the mut is unused (unused_mut fires on the
-        // wasm target only).
-        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
-        let mut list = Self::builtin_strategies();
+        Self::builtin_strategies()
+    }
 
-        // Scan common manifest directories
-        let candidates = [
-            PathBuf::from("manifests/strategies"),
-            PathBuf::from("tantra-strategies/manifests/strategies"),
-            PathBuf::from("../tantra-strategies/manifests/strategies"),
-            PathBuf::from("../../tantra-strategies/manifests/strategies"),
-        ];
-
-        for dir in &candidates {
-            if dir.is_dir() {
-                #[cfg(not(target_arch = "wasm32"))]
-                if let Ok(entries) = fs::read_dir(dir) {
-                    for entry in entries.flatten() {
-                        let path = entry.path();
-                        if path.extension().and_then(|s| s.to_str()) == Some("toml") {
-                            if let Some(desc) = Self::load_manifest_file(&path) {
-                                // If already exists as builtin, manifest takes precedence or augments
-                                if let Some(existing) = list.iter_mut().find(|s| s.id == desc.id) {
-                                    *existing = desc;
-                                } else {
-                                    list.push(desc);
-                                }
-                            }
-                        }
-                    }
+    /// Merge the listings of `sources` in order; a later descriptor with an
+    /// existing `id` replaces the earlier one.
+    pub fn discover_from(
+        sources: &[&dyn StrategySource],
+    ) -> Result<Vec<StrategyDescriptor>, StrategySourceError> {
+        let mut list: Vec<StrategyDescriptor> = Vec::new();
+        for source in sources {
+            for desc in source.list()? {
+                if let Some(existing) = list.iter_mut().find(|s| s.id == desc.id) {
+                    *existing = desc;
+                } else {
+                    list.push(desc);
                 }
             }
         }
-
-        list
+        Ok(list)
     }
 
-    /// Load a strategy manifest from a TOML file.
-    pub fn load_manifest_file(path: &Path) -> Option<StrategyDescriptor> {
-        // Manifest loading is a host-side (filesystem) feature; the catalog
-        // never reads files on `wasm32-unknown-unknown` (the only caller is
-        // cfg-gated above). This cfg keeps the crate compiling for the WASM
-        // invariant of `tantra-ui-app`'s CSR view layer (gap 0004).
-        #[cfg(target_arch = "wasm32")]
-        {
-            let _ = path;
-            None
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            Self::load_manifest_file_host(path)
-        }
+    /// Parse a TOML strategy manifest from text (pure; no I/O).
+    pub fn parse_manifest(content: &str) -> Result<StrategyDescriptor, StrategySourceError> {
+        Self::parse_manifest_opt(content).ok_or_else(|| {
+            StrategySourceError::Malformed("manifest is not valid TOML or lacks `name`".into())
+        })
     }
 
-    /// Host-side manifest loader: reads and parses a TOML strategy manifest.
-    #[cfg(not(target_arch = "wasm32"))]
-    fn load_manifest_file_host(path: &Path) -> Option<StrategyDescriptor> {
-        let content = fs::read_to_string(path).ok()?;
-        let toml_val: toml::Value = toml::from_str(&content).ok()?;
+    fn parse_manifest_opt(content: &str) -> Option<StrategyDescriptor> {
+        let toml_val: toml::Value = toml::from_str(content).ok()?;
 
         let name = toml_val.get("name")?.as_str()?.to_string();
         let version = toml_val

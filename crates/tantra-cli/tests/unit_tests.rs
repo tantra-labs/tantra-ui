@@ -1113,3 +1113,45 @@ fn run_health_reports_real_wiring_not_pending_universe() {
         other => panic!("expected HealthReport, got {other:?}"),
     }
 }
+
+// ── gap ui 0011: exact capital parsing (no floats) ───────────────────────────
+
+#[test]
+fn parse_capital_is_exact_decimal() {
+    use rust_decimal::Decimal;
+    use tantra_cli::backtest_gen::parse_backtest_query;
+    let cases: [(&str, i64); 7] = [
+        ("backtest 1.1 lakh", 110_000),
+        ("backtest 1.1L", 110_000),
+        ("backtest 0.3 lakhs", 30_000),
+        ("backtest 2.5cr", 25_000_000),
+        ("backtest 1 crore", 10_000_000),
+        ("backtest 50k", 50_000),
+        ("backtest 7.25k", 7_250),
+    ];
+    for (q, want) in cases {
+        let spec = parse_backtest_query(q).unwrap();
+        assert_eq!(spec.capital, Decimal::from(want), "{q}");
+        assert_eq!(
+            spec.capital.normalize().scale(),
+            0,
+            "{q} must carry no float residue"
+        );
+    }
+}
+
+#[test]
+fn parse_capital_label_and_default() {
+    use rust_decimal::Decimal;
+    use tantra_cli::backtest_gen::parse_backtest_query;
+    assert_eq!(
+        parse_backtest_query("backtest 1.1 lakh")
+            .unwrap()
+            .capital_label,
+        "1.1L"
+    );
+    assert_eq!(
+        parse_backtest_query("backtest something").unwrap().capital,
+        Decimal::from(1_000_000)
+    );
+}

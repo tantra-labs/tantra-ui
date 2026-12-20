@@ -6,6 +6,7 @@
 //! named universes stay unavailable (docs/gaps/0014).
 
 use rust_decimal::Decimal;
+use std::str::FromStr;
 use tantra_runtime_api::client::BlockingRuntimeClient;
 use tantra_runtime_api::requests::BacktestRequest;
 use tantra_runtime_api::responses::{BacktestResponse, RunStatus};
@@ -49,6 +50,20 @@ pub fn parse_backtest_query(prompt: &str) -> Option<BacktestQuerySpec> {
     })
 }
 
+/// Parses a non-negative decimal literal exactly (no floats).
+fn parse_amount(text: &str) -> Option<Decimal> {
+    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
+        return None;
+    }
+    Decimal::from_str(text).ok()
+}
+
+/// Scaled amount for a number and unit; `None` on parse failure or overflow.
+fn scaled(num: &str, scale: Decimal) -> Option<(Decimal, Decimal)> {
+    let n = parse_amount(num)?;
+    Some((n.checked_mul(scale)?, n))
+}
+
 fn parse_capital(prompt: &str) -> (Decimal, String) {
     let lower = prompt.to_lowercase();
     let words: Vec<&str> = lower
@@ -56,60 +71,31 @@ fn parse_capital(prompt: &str) -> (Decimal, String) {
         .filter(|w| !w.is_empty())
         .collect();
 
+    let lakh = Decimal::from(100_000);
+    let crore = Decimal::from(10_000_000);
+    let thousand = Decimal::from(1_000);
+    let lakh_units = ["l", "lac", "lakh", "lakhs"];
+    let cr_units = ["cr", "crore", "crores"];
+
     for (i, &w) in words.iter().enumerate() {
-        // "10l", "10lac", "10lakh", "10lakhs"
-        let suffixes = ["l", "lac", "lakh", "lakhs"];
-        for sfx in &suffixes {
-            if let Some(num_str) = w.strip_suffix(sfx) {
-                if let Ok(num) = num_str.parse::<f64>() {
-                    let amt = Decimal::from_f64_retain(num * 100_000.0)
-                        .unwrap_or_else(|| Decimal::from(1_000_000));
-                    return (amt, format!("{num}L"));
-                }
-            }
-        }
+        let next = words.get(i + 1).copied();
 
-        // "10" followed by "l" / "lac" / "lakh" / "lakhs"
-        if i + 1 < words.len() {
-            let next = words[i + 1];
-            if suffixes.contains(&next) {
-                if let Ok(num) = w.parse::<f64>() {
-                    let amt = Decimal::from_f64_retain(num * 100_000.0)
-                        .unwrap_or_else(|| Decimal::from(1_000_000));
-                    return (amt, format!("{num}L"));
+        for (units, scale, tag) in [(&lakh_units[..], lakh, "L"), (&cr_units[..], crore, "Cr")] {
+            for sfx in units {
+                if let Some((amt, n)) = w.strip_suffix(sfx).and_then(|s| scaled(s, scale)) {
+                    return (amt, format!("{}{tag}", n.normalize()));
                 }
             }
-        }
-
-        // "1cr" / "1 crore"
-        let cr_suffixes = ["cr", "crore", "crores"];
-        for sfx in &cr_suffixes {
-            if let Some(num_str) = w.strip_suffix(sfx) {
-                if let Ok(num) = num_str.parse::<f64>() {
-                    let amt = Decimal::from_f64_retain(num * 10_000_000.0)
-                        .unwrap_or_else(|| Decimal::from(10_000_000));
-                    return (amt, format!("{num}Cr"));
-                }
-            }
-        }
-        if i + 1 < words.len() {
-            let next = words[i + 1];
-            if cr_suffixes.contains(&next) {
-                if let Ok(num) = w.parse::<f64>() {
-                    let amt = Decimal::from_f64_retain(num * 10_000_000.0)
-                        .unwrap_or_else(|| Decimal::from(10_000_000));
-                    return (amt, format!("{num}Cr"));
+            if next.is_some_and(|nx| units.contains(&nx)) {
+                if let Some((amt, n)) = scaled(w, scale) {
+                    return (amt, format!("{}{tag}", n.normalize()));
                 }
             }
         }
 
         // "50k"
-        if let Some(num_str) = w.strip_suffix('k') {
-            if let Ok(num) = num_str.parse::<f64>() {
-                let amt = Decimal::from_f64_retain(num * 1_000.0)
-                    .unwrap_or_else(|| Decimal::from(50_000));
-                return (amt, format!("{num}K"));
-            }
+        if let Some((amt, n)) = w.strip_suffix('k').and_then(|s| scaled(s, thousand)) {
+            return (amt, format!("{}K", n.normalize()));
         }
 
         // Raw number like "1000000" or "500000"
