@@ -1,7 +1,7 @@
 //! Backtest results viewer primitives.
 //!
 //! A thin presentational mapping of a completed backtest run over
-//! `tantra-runtime-backtest`'s `BacktestResult`: the summary metric card and
+//! `tantra-runtime-engine` (`backtest`)'s `BacktestResult`: the summary metric card and
 //! the equity curve. No domain logic lives here (per
 //! `docs/plans/0005-fincept-terminal-screen-inventory.md` §2, the backtest
 //! results screen is a view over the runtime crate, not a reimplementation of

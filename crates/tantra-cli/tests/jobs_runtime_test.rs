@@ -19,7 +19,7 @@ use tantra_cli::jobs_runtime::{
 };
 use tantra_cli::strategy_bridge::StrategyBridgeRunner;
 use tantra_runtime_api_rest::FileJournalWriter;
-use tantra_runtime_jobs::{
+use tantra_runtime_engine::jobs::{
     BoundedWorkerPool, FileJobRegistry, JobStatus, MissedPolicy, WorkerPoolConfig,
 };
 

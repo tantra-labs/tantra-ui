@@ -2,10 +2,10 @@
 //!
 //! Wires the CLI command tree to the runtime stack built in Stages 1–3:
 //!
-//! - [`tantra_runtime_jobs::FileJobRegistry`] is the persistent job store
+//! - [`tantra_runtime_engine::jobs::FileJobRegistry`] is the persistent job store
 //!   (`~/.tantra/jobs.json`, atomic tmp-rename writes, fencing leases,
 //!   approvals queue).
-//! - [`tantra_runtime_jobs::BoundedWorkerPool`] is the bounded execution
+//! - [`tantra_runtime_engine::jobs::BoundedWorkerPool`] is the bounded execution
 //!   pool (HTTP 429 backpressure, panic isolation).
 //! - [`tantra_runtime_api::RunIdGenerator`] mints the 26-char Crockford
 //!   Base32 monotonic run ids and [`tantra_runtime_api_rest::FileJournalWriter`]
@@ -29,7 +29,7 @@ use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use tantra_runtime_api::{ErrorCode, ErrorDetail, RunEvent, RunId, RunIdGenerator, RunStatus};
 use tantra_runtime_api_rest::{FileJournalWriter, recover_interrupted_runs};
-use tantra_runtime_jobs::{
+use tantra_runtime_engine::jobs::{
     ApprovalPolicy, BoundedWorkerPool, BudgetUsage, CronSchedule, FileJobRegistry, JobBudgets,
     JobSpec, JobStatus, MissedPolicy, PoolError, RegistryError, WorkerPoolConfig,
 };

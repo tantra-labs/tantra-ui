@@ -35,7 +35,7 @@ tantra-agent-llm = { path = "../tantra-agent/crates/tantra-agent-llm" }
 # Runtime jobs/journal wiring for the CLI (`tantra jobs *` — PLAN-0001 Stage 4).
 # Native binaries only: these crates pull tokio/sqlx and must never leak into
 # the WASM modules (see migration-guide.md §2).
-tantra-runtime-jobs = { path = "../tantra-runtime/crates/tantra-runtime-jobs" }
+tantra-runtime-engine = { path = "../tantra-runtime/crates/tantra-runtime-engine" }
 tantra-runtime-api = { path = "../tantra-runtime/crates/tantra-runtime-api" }
 tantra-runtime-api-rest = { path = "../tantra-runtime/crates/tantra-runtime-api-rest" }
 tantra-ui-core = { path = "crates/tantra-ui-core" }

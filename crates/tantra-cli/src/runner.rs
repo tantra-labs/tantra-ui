@@ -728,8 +728,8 @@ pub fn run_jobs_with_home(args: &JobsArgs, home: &Path) -> Result<CommandOutcome
                 max_tool_calls: *max_tool_calls,
                 max_data_calls: *max_data_calls,
                 missed_policy: match missed_policy {
-                    MissedPolicy::Skip => tantra_runtime_jobs::MissedPolicy::Skip,
-                    MissedPolicy::CatchUp => tantra_runtime_jobs::MissedPolicy::CatchUp,
+                    MissedPolicy::Skip => tantra_runtime_engine::jobs::MissedPolicy::Skip,
+                    MissedPolicy::CatchUp => tantra_runtime_engine::jobs::MissedPolicy::CatchUp,
                 },
                 approval_manual: *approval == ApprovalPolicyArg::Manual,
                 strategy: strategy.clone(),
@@ -842,7 +842,7 @@ pub fn run_jobs_with_home(args: &JobsArgs, home: &Path) -> Result<CommandOutcome
                 out.push_str(&format!("\nExecuted {} job run(s):", report.executed.len()));
                 for (id, receipt) in &report.executed {
                     out.push_str(&format!("\n• {id}: {}", summarize_receipt(receipt)));
-                    if receipt.job_status != tantra_runtime_jobs::JobStatus::Active {
+                    if receipt.job_status != tantra_runtime_engine::jobs::JobStatus::Active {
                         out.push_str(&format!(" [job now: {:?}]", receipt.job_status));
                     }
                 }
