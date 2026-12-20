@@ -1,8 +1,8 @@
 //! Tests for analytics bindings.
 
 use rust_decimal::Decimal;
-use tantra_ui_api_wasm::ApiError;
-use tantra_ui_api_wasm::analytics::{
+use tantra_ui_wasm::ApiError;
+use tantra_ui_wasm::analytics::{
     beta, conditional_value_at_risk, correlation, drawdown, max_drawdown, realized_volatility,
     sharpe_ratio, sortino_ratio, tracking_error, value_at_risk,
 };

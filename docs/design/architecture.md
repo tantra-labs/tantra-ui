@@ -7,7 +7,7 @@
 for the Tantra platform. It delivers three surfaces:
 
 1. **Portable UI kernel** (`tantra-ui-core`, `tantra-ui-assets`, `tantra-ui-charts`,
-   `tantra-ui-client`, `tantra-ui-api-wasm`) — design-system view models, embedded assets,
+   `tantra-ui-client`, `tantra-ui-wasm`) — design-system view models, embedded assets,
    Decimal chart geometry, in-memory event broadcast, and pure-Decimal compute bindings. All
    compile cleanly to `wasm32-unknown-unknown`.
 2. **Browser workstation feature models** (`tantra-ui-app`) — WASM-safe feature-state models
@@ -30,7 +30,7 @@ only ones that pull the async stack.
 | `tantra-ui-assets` | Portable | `Branding`, `Theme`/`ThemeId` (dark/light/terminal), `FontFamily` stacks, deterministic `fixtures` (bars/ticks/portfolio/screener), descriptor-only `audio` profiles, embedded `COMPONENTS_CSS` + `FONTS_CSS` + font files. |
 | `tantra-ui-charts` | Portable / WASM | Decimal **geometry** primitives (`Candle`, `CandlestickChart`, `ChartPoint`/`ChartSeries`/`LineChart`, `ChartRange`/`AxisTicks`, `ChartPalette`) — `y_for_price`/`x_for_candle` Decimal→pixel mapping. Rendering to canvas/ratatui happens in the consumer; there is no canvas engine and no depth module in this crate. |
 | `tantra-ui-client` | Portable / WASM | In-memory, WASM-safe push broadcast: `EventStream` (subscribe/publish, bounded 4096-event log) + `Subscription` (drop-unsubscribe, per-subscriber drain cursor); `ClientEvent` = Tick/Bar/Order/Fill/Portfolio/Screener/System. **No REST/WebSocket transport** — it is a state bus, not an I/O client. |
-| `tantra-ui-api-wasm` | Portable / WASM | Pure-`Decimal` compute facade: analytics (`sharpe_ratio`, `sortino_ratio`, `drawdown`), indicators (`sma`, `ema`, `rsi`), `margin_required`, `pair_series`, `payoff`/`payoff_net`/`payoff_curve`, pricing (`notional`, `pnl`, `mtm`, `break_even`), `replay_ticks` → `PositionView`, and the canonical `apply_scan` screener engine over `tantra_core::screener` wire contracts. |
+| `tantra-ui-wasm` | Portable / WASM | Pure-`Decimal` compute facade: analytics (`sharpe_ratio`, `sortino_ratio`, `drawdown`), indicators (`sma`, `ema`, `rsi`), `margin_required`, `pair_series`, `payoff`/`payoff_net`/`payoff_curve`, pricing (`notional`, `pnl`, `mtm`, `break_even`), `replay_ticks` → `PositionView`, and the canonical `apply_scan` screener engine over `tantra_core::screener` wire contracts. |
 | `tantra-ui-app` | Portable / WASM | Feature-state models: `Router`/`AppRoute` (8 routes), `ScreenerFeature`, `StudioCanvas` node graph (cycle detection), `SimulatorFeature`, `SystemFeature`, `WatchlistFeature`, `BacktestFeature`, `PortfolioFeature`, `AlgosFeature`. View layer pending (gap 0004). |
 | `tantra-highlight` | Native / Portable | Zero-I/O hand-rolled lexer (`Language{Rust,Python,Json,Markdown,Shell,Plain}`, `HighlightClass`, `HighlightSpan`, `highlight_code`). **No tree-sitter**, zero runtime deps, WASM-safe. |
 | `tantra-tui` | Native (`ratatui` + `crossterm`) | Full terminal workstation: `TuiApp`, 7-tab `ActiveTab{Watchlist,Screener,Portfolio,Orders,Backtest,Algos,AgentChat}`, 40-entry slash-command palette, keybinding dispatch, `ChatTranscript` w/ markdown highlight seam, `run_terminal` crossterm event loop wired to real LLM `chat_stream` providers. |
@@ -44,7 +44,7 @@ tantra-cli / tantra-tui        (native: tokio, ratatui, crossterm, clap, tantra-
         │
         └──────► tantra-highlight (zero-I/O, std only)
         │
-        └──────► tantra-ui-core / tantra-ui-api-wasm / tantra-ui-charts
+        └──────► tantra-ui-core / tantra-ui-wasm / tantra-ui-charts
                  tantra-ui-assets / tantra-ui-client / tantra-ui-app
                  (portable: serde + rust_decimal + tantra-core only; wasm32-clean)
 ```
@@ -80,7 +80,7 @@ tantra-cli / tantra-tui        (native: tokio, ratatui, crossterm, clap, tantra-
 | `code-ui-assets.md` | `tantra-ui-assets` |
 | `code-ui-charts.md` | `tantra-ui-charts` |
 | `code-ui-client.md` | `tantra-ui-client` |
-| `code-ui-api-wasm.md` | `tantra-ui-api-wasm` |
+| `code-ui-api-wasm.md` | `tantra-ui-wasm` |
 | `code-ui-app.md` | `tantra-ui-app` |
 | `code-highlight.md` | `tantra-highlight` |
 | `code-tui.md` | `tantra-tui` |

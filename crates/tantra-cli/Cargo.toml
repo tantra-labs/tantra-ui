@@ -19,7 +19,7 @@ tantra-core.workspace = true
 tantra-research.workspace = true
 # Deterministic embedded paper exchange for `tantra paper` (plan 0008 D4).
 tantra-exec-paper.workspace = true
-tantra-ui-api-wasm.workspace = true
+tantra-ui-wasm.workspace = true
 tantra-ui-core.workspace = true
 tantra-tui.workspace = true
 tantra-agent-core.workspace = true

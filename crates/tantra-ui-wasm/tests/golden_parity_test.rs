@@ -16,7 +16,7 @@ use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
 use serde::Deserialize;
 use tantra_core::{Exchange, InstrumentId, OrderRequest, OrderSide, OrderType, Price, Quantity};
-use tantra_ui_api_wasm::paper::PaperSession;
+use tantra_ui_wasm::paper::PaperSession;
 use uuid::Uuid;
 
 const GOLDEN_JSON: &str = include_str!("golden/paper_golden.json");

@@ -3,7 +3,7 @@
 > Updated: 2026-12-01. **Plan 0012 / gap 0012 (root plan 0024 Phase 4) is in progress.**
 > - Slice A, `e6a9530`: `tantra-ui-core` sizing goes through `tantra_core::calculate_position_size`, and fees through
 >   `FeeSchedulePort` (`IndiaFeeSchedule`); `calculate_statutory_charges` was deleted in favour of `calculate_trade_charges`.
->   `tantra-ui-api-wasm` `costs.rs` exposes `round_trip_fees`, `order_fees` and `position_size`.
+>   `tantra-ui-wasm` `costs.rs` exposes `round_trip_fees`, `order_fees` and `position_size`.
 > - Slice B, `a1344e1`: `tantra-ui-charts::PayoffCurveGeometry` and `tantra-ui-core::ResearchDossierViewModel` (`dossier.rs`).
 > - Upstream, tantra-runtime `5e802b4`: `RuntimeClient` / `BlockingRuntimeClient` have `research_dossiers(limit)` and `research_dossier(id)`.
 > - C1a landed (`dossier_text_lines`, `tantra dossier list|show`). C1b landed (see git log): `research_feed.rs`, `PaneBody::Research`.
@@ -35,7 +35,7 @@
 > cli +5 (all Decimal-exact). Plan 0006 status → Phases 2–4 Implemented.
 >
 > Updated: 2026-11-16 — **T14 P3 IMPLEMENTED (plan 0008, all TDD slices
-> U1–U5)**: `tantra-ui-api-wasm/src/paper.rs` `PaperSession` (thin
+> U1–U5)**: `tantra-ui-wasm/src/paper.rs` `PaperSession` (thin
 > single-user wrapper over the WASM-portable `tantra-exec-paper` engine;
 > zero-I/O, Decimal, wasm32 check green), `tests/golden/paper_golden.json` U2
 > oracle (4 fills, sell VWAP 100.6667, net 0, cash 1 000 000, 7 events),

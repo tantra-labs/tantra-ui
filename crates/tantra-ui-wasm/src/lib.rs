@@ -1,4 +1,4 @@
-//! # व्यापार・face tantra-ui-api-wasm
+//! # व्यापार・face tantra-ui-wasm
 //!
 //! Canonical WASM-safe computation and browser `wasm_bindgen` bridge for the
 //! Tantra workstation and `tantra-ui-web`.

@@ -12,7 +12,7 @@ guide and is linked from `docs/plans/0001`.
 | `honba-kao-assets` | `tantra-ui-assets` | Embedded assets, themes, fonts, fixtures, audio. |
 | `honba-kao-client` | `tantra-ui-client` | In-memory push `EventStream`/`Subscription` bus. |
 | `openalgo-charts-rs` | `tantra-ui-charts` | Decimal chart geometry primitives (rendering deferred to consumers). |
-| `honba-kao-api-wasm` | `tantra-ui-api-wasm` | Pure-Decimal analytics/indicators/margin/pairing/payoff/pricing/replay/screener. |
+| `honba-kao-api-wasm` | `tantra-ui-wasm` | Pure-Decimal analytics/indicators/margin/pairing/payoff/pricing/replay/screener. |
 | `honba-kao-app` | `tantra-ui-app` | WASM-safe feature-state models (router, screener, studio, simulator, system, watchlist, backtest, portfolio, algos). |
 | *(new)* | `tantra-highlight` | Zero-I/O lexer (`Language`, `HighlightSpan`, `highlight_code`), no tree-sitter. |
 | *(new)* | `tantra-tui` | `TuiApp`, 7-tab `ActiveTab`, keybindings, `run_terminal` event loop. |
@@ -28,7 +28,7 @@ guide and is linked from `docs/plans/0001`.
    RNG for `uuid` v4 is enabled via workspace `uuid` `rng-getrandom` + `getrandom` `wasm_js`
    features, activated from `tantra-ui-app`.
 3. **Screener canonicality**: the UI builds only against `tantra_core::screener` wire contracts,
-   evaluated by `tantra-ui-api-wasm::screener::apply_scan`; the
+   evaluated by `tantra-ui-wasm::screener::apply_scan`; the
    `tantra-market-indicators::screener` module is a standalone duplicate not used by
    `tantra-ui` or `tantra-agent` (resolved in `docs/plans/0005` §2 item 2).
 4. **Zero floats at the wire boundary**: all public wire types are `rust_decimal::Decimal`; the

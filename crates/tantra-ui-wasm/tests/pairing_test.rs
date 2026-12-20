@@ -1,7 +1,7 @@
 //! Tests for series pairing bindings.
 
 use rust_decimal::Decimal;
-use tantra_ui_api_wasm::pairing::{pair_series, pair_series_truncate};
+use tantra_ui_wasm::pairing::{pair_series, pair_series_truncate};
 
 fn dec(s: &str) -> Decimal {
     s.parse().unwrap()

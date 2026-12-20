@@ -11,8 +11,8 @@ use rust_decimal_macros::dec;
 use tantra_core::{
     Bar, Exchange, InstrumentId, OrderRequest, OrderSide, OrderType, Price, Quantity,
 };
-use tantra_ui_api_wasm::paper::{OrderState, PaperSession, run_embedded_paper_demo};
 use tantra_ui_core::paper::{PaperFeature, PaperSide};
+use tantra_ui_wasm::paper::{OrderState, PaperSession, run_embedded_paper_demo};
 use uuid::Uuid;
 
 const TS0: i64 = 1_700_000_000;

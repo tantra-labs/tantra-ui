@@ -1,8 +1,8 @@
 //! Tests for indicator bindings.
 
 use rust_decimal::Decimal;
-use tantra_ui_api_wasm::ApiError;
-use tantra_ui_api_wasm::indicators::{ema, rsi, sma};
+use tantra_ui_wasm::ApiError;
+use tantra_ui_wasm::indicators::{ema, rsi, sma};
 
 fn dec(s: &str) -> Decimal {
     s.parse().unwrap()

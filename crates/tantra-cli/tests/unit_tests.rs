@@ -380,7 +380,7 @@ fn scan_parse_compound_and() {
 #[test]
 fn scan_apply_matching_rows() {
     let req = parse_query("pe<25").unwrap();
-    let resp = tantra_ui_api_wasm::screener::apply_scan(&scan_universe(), &req).unwrap();
+    let resp = tantra_ui_wasm::screener::apply_scan(&scan_universe(), &req).unwrap();
     assert_eq!(resp.rows.len(), 1);
     assert_eq!(resp.rows[0].instrument.symbol(), "HDFCBANK");
     assert_eq!(
@@ -392,7 +392,7 @@ fn scan_apply_matching_rows() {
 #[test]
 fn scan_apply_no_match() {
     let req = parse_query("pe<5").unwrap();
-    let resp = tantra_ui_api_wasm::screener::apply_scan(&scan_universe(), &req).unwrap();
+    let resp = tantra_ui_wasm::screener::apply_scan(&scan_universe(), &req).unwrap();
     assert_eq!(resp.rows.len(), 0);
     assert_eq!(resp.total_matched, 0);
 }

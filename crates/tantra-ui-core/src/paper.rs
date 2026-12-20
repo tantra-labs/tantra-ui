@@ -3,7 +3,7 @@
 //! paper exchange. Pure `view_model` helpers render from [`PaperFeature`]
 //! state so tests stay unit-level and renderers stay thin.
 //!
-//! Driving an embedded [`PaperSession`] lives in `tantra_ui_api_wasm::paper`
+//! Driving an embedded [`PaperSession`] lives in `tantra_ui_wasm::paper`
 //! (`run_embedded_paper_demo`) so `tantra-ui-core` remains free of execution
 //! engine dependencies.
 

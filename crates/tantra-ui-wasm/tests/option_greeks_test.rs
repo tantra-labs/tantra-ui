@@ -2,7 +2,7 @@
 
 use rust_decimal::Decimal;
 use tantra_core::OptionType;
-use tantra_ui_api_wasm::pricing::{PricingModelKind, option_greeks};
+use tantra_ui_wasm::pricing::{PricingModelKind, option_greeks};
 
 fn dec(s: &str) -> Decimal {
     s.parse().unwrap()

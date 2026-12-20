@@ -2,7 +2,7 @@
 
 **Status**: In Progress — slices A–C1b implemented (e6a9530, a1344e1, 9d96363, d643e63, 6e79b68); C2, gap 0013 and Braille charts remain
 **Date**: 2026-11-28
-**Target Scope**: `tantra-ui-core`, `tantra-ui-charts`, `tantra-ui-api-wasm`, `tantra-tui`, `tantra-cli`
+**Target Scope**: `tantra-ui-core`, `tantra-ui-charts`, `tantra-ui-wasm`, `tantra-tui`, `tantra-cli`
 **Master Plan**: [`docs/plans/0024-autonomous-portfolio-aware-verifiable-research-platform.md`](../../../docs/plans/0024-autonomous-portfolio-aware-verifiable-research-platform.md)
 
 ## 0. Executive Summary & Objective
@@ -15,8 +15,8 @@ Retire duplicated sizing and Indian statutory fee math in `tantra-ui-core`, add 
 
 ## 2. Component Specifications & Phases
 
-1. **De-duplication (`tantra-ui-core` + `tantra-ui-api-wasm`)**:
-   - Remove local sizing and statutory charge implementations in `tantra-ui-core`, delegating directly to `tantra_core::sizing` and `tantra_market_finance` (`FeeSchedulePort`), and expose WASM bindings in `tantra-ui-api-wasm` (supporting `tantra-ui-web` gap `0002` / `0090` consolidation).
+1. **De-duplication (`tantra-ui-core` + `tantra-ui-wasm`)**:
+   - Remove local sizing and statutory charge implementations in `tantra-ui-core`, delegating directly to `tantra_core::sizing` and `tantra_market_finance` (`FeeSchedulePort`), and expose WASM bindings in `tantra-ui-wasm` (supporting `tantra-ui-web` gap `0002` / `0090` consolidation).
 2. **Dossier View-Models & Chart Geometry (`tantra-ui-core` + `tantra-ui-charts`)**:
    - Add pure `Decimal` `ResearchDossierViewModel` projecting `CapitalDeployment`, `OptionsSuitability`, and `RecurringSavingsPlan` dossiers into formatted metric grids, before/after weight bars, `PayoffCurveGeometry` (`tantra-ui-charts` piecewise payoff + break-even markers + `1σ` cone), and 24-month SIP cashflow tables (`wasm32-unknown-unknown` clean).
 3. **TUI & CLI Parity (`tantra-tui` + `tantra-cli`)**:

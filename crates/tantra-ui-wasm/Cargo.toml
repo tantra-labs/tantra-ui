@@ -1,5 +1,5 @@
 [package]
-name = "tantra-ui-api-wasm"
+name = "tantra-ui-wasm"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,7 +8,7 @@ rust-version.workspace = true
 description = "Canonical WASM-safe analytics, indicators, costs, payoff, pricing, paper exchange, and browser chart bindings for Tantra UI and Web"
 
 [lib]
-name = "tantra_ui_api_wasm"
+name = "tantra_ui_wasm"
 # Built as default `rlib` for Rust workspace consumers (including `tantra-cli`
 # under `[profile.prod]` `panic = "abort"` tests without cdylib filename
 # collisions), and as `--crate-type cdylib` via `cargo rustc` in

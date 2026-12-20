@@ -1,7 +1,7 @@
 # `tantra-ui-app` — WASM-Safe Feature-State Models
 
 Portable / WASM. Deps: `tantra-core`, `tantra-ui-core`, `tantra-ui-assets`, `tantra-ui-charts`,
-`tantra-ui-client`, `tantra-ui-api-wasm`, `tantra-highlight`, `serde`, `thiserror`,
+`tantra-ui-client`, `tantra-ui-wasm`, `tantra-highlight`, `serde`, `thiserror`,
 `rust_decimal`, `uuid` (`rng-getrandom`), `getrandom`. **Not a Leptos app** — there is no
 `leptos` dependency anywhere in the workspace (confirmed in `Cargo.lock`); this crate is a pure
 feature-state model layer. A CSR view layer is open gap 0004.
@@ -11,7 +11,7 @@ feature-state model layer. A CSR view layer is open gap 0004.
 | Module | Contents |
 | :--- | :--- |
 | `router.rs` | `AppRoute` (8 routes: Home, Screener, Studio, Simulator, System, Backtest, Portfolio, Algos) with `label()`/`path()`/`ALL`; `Router { active, previous }` with `navigate()` (errors `AlreadyActive`) and `back()`. |
-| `screener.rs` | `ScreenerFeature` — drafts `ScreenerScanRequest`, `run_scan(&[ScreenerRow])` calls `tantra_ui_api_wasm::screener::apply_scan` and folds into `ScreenerViewModel`. |
+| `screener.rs` | `ScreenerFeature` — drafts `ScreenerScanRequest`, `run_scan(&[ScreenerRow])` calls `tantra_ui_wasm::screener::apply_scan` and folds into `ScreenerViewModel`. |
 | `studio.rs` | `StudioCanvas` node graph with real **cycle detection** (`would_cycle` DFS) and `NodeNotFound`/`Cycle`/`DuplicateConnection` errors; `StudioNodeKind` = Source(InstrumentId)/Indicator/Signal/Order/Constant(Decimal). |
 | `simulator.rs` | `SimulatorFeature` phase machine (Idle/Running/Complete/Failed) + `EquityCurvePoint` (Decimal). |
 | `system.rs` | `SystemFeature` with `SubsystemStatus` rows (market/risk/exec/ledger/agent), `set_subsystem`, `all_healthy`. |

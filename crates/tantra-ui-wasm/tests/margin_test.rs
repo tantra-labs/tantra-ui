@@ -2,7 +2,7 @@
 
 use rust_decimal::Decimal;
 use tantra_core::types::{Exchange, InstrumentId, Price, Quantity};
-use tantra_ui_api_wasm::margin::margin_required;
+use tantra_ui_wasm::margin::margin_required;
 
 fn dec(s: &str) -> Decimal {
     s.parse().unwrap()

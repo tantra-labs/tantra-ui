@@ -3,7 +3,7 @@
 use rust_decimal::Decimal;
 use tantra_core::order::OrderSide;
 use tantra_core::types::{Exchange, InstrumentId, Price, Quantity};
-use tantra_ui_api_wasm::pricing::{break_even, mtm, notional, pnl};
+use tantra_ui_wasm::pricing::{break_even, mtm, notional, pnl};
 
 fn dec(s: &str) -> Decimal {
     s.parse().unwrap()

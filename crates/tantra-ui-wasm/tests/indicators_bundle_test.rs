@@ -2,8 +2,8 @@
 
 use rust_decimal::Decimal;
 use serde_json::Value;
-use tantra_ui_api_wasm::bindings::ApiError;
-use tantra_ui_api_wasm::indicators::{adx, atr, bollinger, macd, stochastic};
+use tantra_ui_wasm::bindings::ApiError;
+use tantra_ui_wasm::indicators::{adx, atr, bollinger, macd, stochastic};
 
 const FIXTURE: &str = include_str!("golden/indicator_parity.json");
 

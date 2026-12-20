@@ -2,8 +2,8 @@
 
 use chrono::NaiveDate;
 use rust_decimal::Decimal;
-use tantra_ui_api_wasm::ApiError;
-use tantra_ui_api_wasm::ledger_bindings::{FlowDto, ValuationDto, twrr_series, xirr};
+use tantra_ui_wasm::ApiError;
+use tantra_ui_wasm::ledger_bindings::{FlowDto, ValuationDto, twrr_series, xirr};
 
 fn dec(s: &str) -> Decimal {
     s.parse().unwrap()

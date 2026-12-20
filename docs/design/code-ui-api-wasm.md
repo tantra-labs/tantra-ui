@@ -1,4 +1,4 @@
-# `tantra-ui-api-wasm` — Pure-Decimal Compute Facade
+# `tantra-ui-wasm` — Pure-Decimal Compute Facade
 
 Portable / WASM. Deps: `tantra-core`, `tantra-ui-core`, `rust_decimal` (with `maths` feature),
 `serde`, `thiserror`. All math is `rust_decimal::Decimal`. The WASM shim layer (JS `bindgen`)

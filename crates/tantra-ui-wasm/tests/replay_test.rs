@@ -2,7 +2,7 @@
 
 use tantra_core::market::Tick;
 use tantra_core::types::{Exchange, InstrumentId, Price, Quantity};
-use tantra_ui_api_wasm::replay::replay_ticks;
+use tantra_ui_wasm::replay::replay_ticks;
 
 fn inst() -> InstrumentId {
     InstrumentId::try_new(Exchange::Nse, "RELIANCE").unwrap()

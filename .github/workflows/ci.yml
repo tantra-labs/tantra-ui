@@ -25,7 +25,7 @@ jobs:
         run: cargo test --workspace --profile prod
 
   wasm:
-    name: WASM check (tantra-ui-core & tantra-ui-api-wasm)
+    name: WASM check (tantra-ui-core & tantra-ui-wasm)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
       - name: Check WASM targets
         run: |
           cargo check -p tantra-ui-core --target wasm32-unknown-unknown
-          cargo check -p tantra-ui-api-wasm --features browser --target wasm32-unknown-unknown
+          cargo check -p tantra-ui-wasm --features browser --target wasm32-unknown-unknown
 
   hygiene:
     name: Test-directory hygiene

@@ -1,7 +1,7 @@
 //! Tests for option payoff bindings.
 
 use rust_decimal::Decimal;
-use tantra_ui_api_wasm::payoff::{OptionType, payoff, payoff_curve, payoff_net};
+use tantra_ui_wasm::payoff::{OptionType, payoff, payoff_curve, payoff_net};
 
 fn dec(s: &str) -> Decimal {
     s.parse().unwrap()

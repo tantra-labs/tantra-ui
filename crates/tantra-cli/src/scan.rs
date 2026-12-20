@@ -5,7 +5,7 @@
 //! - **Live** (`tantra scan --server <url>`): `GET /api/v2/screener/scans` on a running
 //!   `tantra-runtime-server` server (T10.4, gap `ui 0006`).
 //! - **Offline fixture fallback** (no `--server`): the in-memory fixture universe
-//!   below, evaluated through [`tantra_ui_api_wasm::screener::apply_scan`].
+//!   below, evaluated through [`tantra_ui_wasm::screener::apply_scan`].
 
 use std::collections::BTreeMap;
 use std::str::FromStr;
@@ -18,7 +18,7 @@ use tantra_research::screener::{
 };
 use tantra_runtime_api::ScreenerQuery;
 use tantra_runtime_api::client::{BlockingRuntimeClient, ClientError};
-use tantra_ui_api_wasm::screener::apply_scan;
+use tantra_ui_wasm::screener::apply_scan;
 
 use crate::args::ScanArgs;
 use crate::runner::{CliError, CommandOutcome};
