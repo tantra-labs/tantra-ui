@@ -12,6 +12,7 @@ name = "tantra_ui_core"
 
 [dependencies]
 tantra-core.workspace = true
+tantra-research.workspace = true
 tantra-market-compute.workspace = true
 serde.workspace = true
 schemars.workspace = true

@@ -18,10 +18,10 @@ use tantra_cli::jobs_runtime::{
     AddRequest, JobsRuntime, RunDisposition, boot_recover, mint_run_id, short_id,
 };
 use tantra_cli::strategy_bridge::StrategyBridgeRunner;
-use tantra_runtime_server::FileJournalWriter;
 use tantra_runtime_engine::jobs::{
     BoundedWorkerPool, FileJobRegistry, JobStatus, MissedPolicy, WorkerPoolConfig,
 };
+use tantra_runtime_server::FileJournalWriter;
 
 /// Opens a jobs runtime whose bar fetcher is the fixture (no runtime needed).
 fn open_runtime(home: &Path) -> JobsRuntime {

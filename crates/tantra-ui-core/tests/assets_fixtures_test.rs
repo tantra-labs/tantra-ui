@@ -2,7 +2,7 @@
 
 use rust_decimal::Decimal;
 use tantra_core::market::Tick;
-use tantra_core::screener::LogicalOp;
+use tantra_research::screener::LogicalOp;
 use tantra_ui_core::assets::fixtures::{
     filter_chips, portfolio_snapshot, reliance, reliance_bars, reliance_quote_tick,
     screener_request, tcs_depth_tick,

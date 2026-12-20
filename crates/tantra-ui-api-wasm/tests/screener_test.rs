@@ -3,11 +3,11 @@
 use std::collections::BTreeMap;
 
 use rust_decimal::Decimal;
-use tantra_core::screener::{
+use tantra_core::types::{Exchange, InstrumentId};
+use tantra_research::screener::{
     FilterOp, MetricKeySpec, MetricPeriod, MetricRef, PredicateValue, ScreenerFilterGroup,
     ScreenerFilterItem, ScreenerFilterPredicate, ScreenerRow, ScreenerScanRequest, SortSpec,
 };
-use tantra_core::types::{Exchange, InstrumentId};
 use tantra_ui_api_wasm::screener::{apply_scan, filter_group_matches, row};
 
 fn dec(s: &str) -> Decimal {

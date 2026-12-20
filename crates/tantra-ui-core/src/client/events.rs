@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use tantra_core::market::{Bar, Tick};
 use tantra_core::order::{FillReport, OrderEvent};
 use tantra_core::portfolio::PortfolioSnapshot;
-use tantra_core::screener::ScreenerScanResponse;
+use tantra_research::screener::ScreenerScanResponse;
 
 /// Coarse classification of a client event, used for routing and icons.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

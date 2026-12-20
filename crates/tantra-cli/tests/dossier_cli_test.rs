@@ -11,7 +11,7 @@ const IMPACT: &str = r#"{"total_equity_before":{"amount":"1000000.00","currency"
 fn plan() -> String {
     std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../tantra-core/schema/golden/v10/TradePlan__long_signal.json"
+        "/../../../tantra-core/crates/tantra-research/schema/golden/v10/TradePlan__long_signal.json"
     ))
     .unwrap()
 }

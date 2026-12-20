@@ -1,6 +1,6 @@
 //! Screener table primitives.
 //!
-//! These presentational types wrap the canonical `tantra_core::screener`
+//! These presentational types wrap the canonical `tantra_research::screener`
 //! wire contracts into a form the UI can render: column definitions, filter
 //! chips, sort state, and a row/view model pair. No filtering logic lives
 //! here — that belongs to the screener feature in `tantra-ui-app` — but the
@@ -12,8 +12,8 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
 use super::atoms::TextAlign;
-use tantra_core::screener::{FilterOp, MetricRef, SortSpec};
 use tantra_core::types::InstrumentId;
+use tantra_research::screener::{FilterOp, MetricRef, SortSpec};
 
 /// How a screener result column is aligned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -184,10 +184,10 @@ impl ScreenerViewModel {
 
     /// Convert rows into canonical `ScreenerRow` values by projecting metric
     /// maps. Returns the canonical rows without losing the instrument.
-    pub fn to_core_rows(&self) -> Vec<tantra_core::screener::ScreenerRow> {
+    pub fn to_core_rows(&self) -> Vec<tantra_research::screener::ScreenerRow> {
         self.rows
             .iter()
-            .map(|row| tantra_core::screener::ScreenerRow {
+            .map(|row| tantra_research::screener::ScreenerRow {
                 instrument: row.instrument.clone(),
                 metrics: row.metrics.clone(),
             })

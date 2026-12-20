@@ -28,11 +28,11 @@ use std::time::{Duration, Instant};
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use tantra_runtime_api::{ErrorCode, ErrorDetail, RunEvent, RunId, RunIdGenerator, RunStatus};
-use tantra_runtime_server::{FileJournalWriter, recover_interrupted_runs};
 use tantra_runtime_engine::jobs::{
     ApprovalPolicy, BoundedWorkerPool, BudgetUsage, CronSchedule, FileJobRegistry, JobBudgets,
     JobSpec, JobStatus, MissedPolicy, PoolError, RegistryError, WorkerPoolConfig,
 };
+use tantra_runtime_server::{FileJournalWriter, recover_interrupted_runs};
 use tantra_ui_core::strategy::StrategyBridge;
 
 use crate::runner::CliError;
@@ -515,7 +515,10 @@ impl JobsRuntime {
         let recovered_runs = recover_interrupted_runs(&self.journals_dir())
             .map_err(|e| CliError::Execution(format!("crash recovery failed: {e}")))?;
         let mut registry = self.registry()?;
-        let swept_leases = registry.sweep_expired_leases(now).len();
+        let swept_leases = registry
+            .sweep_expired_leases(now)
+            .map_err(|e| CliError::Execution(format!("lease sweep failed: {e}")))?
+            .len();
 
         let mut report = TickReport {
             recovered_runs,

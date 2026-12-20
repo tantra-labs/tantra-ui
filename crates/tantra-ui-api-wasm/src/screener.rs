@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use rust_decimal::Decimal;
-use tantra_core::screener::{
+use tantra_research::screener::{
     FilterOp, LogicalOp, PredicateValue, ScreenerFilterGroup, ScreenerFilterItem,
     ScreenerFilterPredicate, ScreenerRow, ScreenerScanRequest, ScreenerScanResponse,
 };

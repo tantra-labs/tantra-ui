@@ -19,6 +19,7 @@ repository = "https://github.com/tantra-labs/tantra-ui"
 tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect", "handshake", "rustls-tls-webpki-roots"] }
 # Tantra internal crates
 tantra-core = { path = "../tantra-core" }
+tantra-research = { path = "../tantra-core/crates/tantra-research" }
 # Paper exchange matching engine (plan 0008 D1): deterministic, zero-I/O,
 # WASM-portable single-user venue; enables the CSR in-browser paper session.
 tantra-exec-paper = { path = "../tantra-exec/crates/tantra-exec-paper" }

@@ -13,8 +13,9 @@ use tantra_core::uuid::Uuid;
 use tantra_core::{
     AccountId, Bar, Exchange, InstrumentId, Money, OrderAck, OrderEvent, OrderStatus,
     PortfolioAccount, PortfolioMode, PortfolioPosition, PortfolioSnapshot, PortfolioSource,
-    PortfolioTotals, PositionSide, Price, Quantity, ScreenerRow, ScreenerScanResponse, Tick,
+    PortfolioTotals, PositionSide, Price, Quantity, Tick,
 };
+use tantra_research::{ScreenerRow, ScreenerScanResponse};
 use tantra_tui::live_data::{LiveData, PortfolioSummary, WatchlistRow};
 use tantra_ui_core::client::{ClientEvent, SystemStatus};
 

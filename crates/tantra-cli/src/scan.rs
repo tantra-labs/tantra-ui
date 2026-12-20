@@ -1,6 +1,6 @@
 //! Headless `tantra scan` wiring (gap `0001` closed; gap doc removed).
 //!
-//! Parses the CLI query into a canonical [`tantra_core::screener::ScreenerScanRequest`].
+//! Parses the CLI query into a canonical [`tantra_research::screener::ScreenerScanRequest`].
 //! Two evaluation paths:
 //! - **Live** (`tantra scan --server <url>`): `GET /api/v2/screener/scans` on a running
 //!   `tantra-runtime-server` server (T10.4, gap `ui 0006`).
@@ -11,11 +11,11 @@ use std::collections::BTreeMap;
 use std::str::FromStr;
 
 use rust_decimal::Decimal;
-use tantra_core::screener::{
+use tantra_core::types::{Exchange, InstrumentId};
+use tantra_research::screener::{
     FilterOp, MetricKeySpec, MetricPeriod, MetricRef, PredicateValue, ScreenerFilterGroup,
     ScreenerFilterItem, ScreenerFilterPredicate, ScreenerScanRequest,
 };
-use tantra_core::types::{Exchange, InstrumentId};
 use tantra_runtime_api::ScreenerQuery;
 use tantra_runtime_api::client::{BlockingRuntimeClient, ClientError};
 use tantra_ui_api_wasm::screener::apply_scan;
@@ -29,7 +29,7 @@ use crate::runner::{CliError, CommandOutcome};
 /// (`instrument` + metric name → `Decimal`). Kept `Decimal`-only: zero floats.
 /// `pub` so integration tests can assert against a known universe.
 /// // offline fixture universe — live path is `tantra scan --server`; gap ui 0006
-pub fn scan_universe() -> Vec<tantra_core::screener::ScreenerRow> {
+pub fn scan_universe() -> Vec<tantra_research::screener::ScreenerRow> {
     let row = |symbol: &str, pe: u64, roe: u64, market_cr: u64| {
         let instrument =
             InstrumentId::try_new(Exchange::Nse, symbol).expect("valid fixture symbol");
@@ -37,7 +37,7 @@ pub fn scan_universe() -> Vec<tantra_core::screener::ScreenerRow> {
         metrics.insert("pe".to_string(), Decimal::from(pe));
         metrics.insert("roe".to_string(), Decimal::from(roe));
         metrics.insert("market_cap".to_string(), Decimal::from(market_cr));
-        tantra_core::screener::ScreenerRow {
+        tantra_research::screener::ScreenerRow {
             instrument,
             metrics,
         }
@@ -233,6 +233,8 @@ pub fn live_scan(
         universe: Some(universe_json),
         tf: tf.map(String::from),
         as_of: as_of.map(String::from),
+        limit: None,
+        cursor: None,
     };
     let base = server.trim_end_matches('/');
     let token = crate::runner::resolve_cli_runtime(Some(base)).and_then(|(_, t)| t);

@@ -11,7 +11,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use rust_decimal::Decimal;
 
-use tantra_core::{Bar, FillReport, OrderEvent, ScreenerRow, Tick};
+use tantra_core::{Bar, FillReport, OrderEvent, Tick};
+use tantra_research::ScreenerRow;
 use tantra_ui_core::client::ClientEvent;
 
 /// One watchlist row, fed by LTP / Quote / Depth ticks and bars.

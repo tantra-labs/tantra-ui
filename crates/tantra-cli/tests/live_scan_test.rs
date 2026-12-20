@@ -13,8 +13,8 @@
 use tantra_cli::args::ScanArgs;
 use tantra_cli::runner::CliError;
 use tantra_cli::scan::{live_scan, parse_query, run_scan_args, to_server_filters};
-use tantra_core::screener::ScreenerScanRequest;
 use tantra_core::{Exchange, InstrumentId};
+use tantra_research::screener::ScreenerScanRequest;
 use tantra_runtime_server::market_feed::wire::{
     BarAggregation, BarSpecification, PriceType, UnixNanos,
 };

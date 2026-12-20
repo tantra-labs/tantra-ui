@@ -12,6 +12,7 @@ name = "tantra_tui"
 
 [dependencies]
 tantra-core.workspace = true
+tantra-research.workspace = true
 tantra-ui-core.workspace = true
 tantra-agent-core.workspace = true
 tantra-agent-chat.workspace = true

@@ -17,7 +17,7 @@ use tantra_cli::runner::{
     run_skills_with_home, run_with_provider,
 };
 use tantra_cli::scan::{parse_query, scan_universe};
-use tantra_core::screener::{FilterOp, LogicalOp, PredicateValue, ScreenerScanRequest};
+use tantra_research::screener::{FilterOp, LogicalOp, PredicateValue, ScreenerScanRequest};
 
 #[test]
 fn parse_cli_roundtrip_tui() {

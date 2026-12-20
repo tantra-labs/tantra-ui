@@ -1,7 +1,7 @@
 //! Dossier view model tests (tantra-ui plan 0012 / gap 0012).
 use rust_decimal::Decimal;
 use std::str::FromStr;
-use tantra_core::ResearchDossier;
+use tantra_research::ResearchDossier;
 use tantra_ui_core::{BadgeTone, ResearchDossierViewModel};
 
 fn dec(s: &str) -> Decimal {
@@ -15,7 +15,7 @@ const PAYOFF: &str = r#"{"points":[{"underlying_price":"100","pnl":{"amount":"-5
 fn plan() -> String {
     std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../tantra-core/schema/golden/v10/TradePlan__long_signal.json"
+        "/../../../tantra-core/crates/tantra-research/schema/golden/v10/TradePlan__long_signal.json"
     ))
     .unwrap()
 }

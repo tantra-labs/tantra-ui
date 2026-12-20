@@ -2,8 +2,8 @@
 
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
-use tantra_core::screener::{FilterOp, MetricKeySpec, MetricPeriod, MetricRef};
 use tantra_core::types::{Exchange, InstrumentId};
+use tantra_research::screener::{FilterOp, MetricKeySpec, MetricPeriod, MetricRef};
 use tantra_ui_core::screener::{
     ColumnAlign, ScreenerColumn, ScreenerFilterChip, ScreenerRowModel, ScreenerSort,
     ScreenerSortOrder, ScreenerViewModel,

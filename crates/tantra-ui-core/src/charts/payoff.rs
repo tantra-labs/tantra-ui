@@ -63,7 +63,7 @@ fn kind_of(points: &[ChartPoint]) -> PayoffSegmentKind {
 
 impl PayoffCurveGeometry {
     /// Builds geometry from a validated core payoff spec.
-    pub fn from_spec(spec: &tantra_core::PayoffCurveSpec) -> Result<Self, GeometryError> {
+    pub fn from_spec(spec: &tantra_research::PayoffCurveSpec) -> Result<Self, GeometryError> {
         let points: Vec<ChartPoint> = spec
             .points()
             .iter()

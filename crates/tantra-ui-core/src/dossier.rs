@@ -1,6 +1,6 @@
 //! Research dossier view models (tantra-ui plan 0012 / gap 0012).
 //!
-//! Pure, zero-float projections of a [`tantra_core::ResearchDossier`], shared
+//! Pure, zero-float projections of a [`tantra_research::ResearchDossier`], shared
 //! by the WASM web UI and `tantra-tui`. No I/O, no clock.
 //!
 //! Option payoff geometry leaves `one_sigma` unset because the dossier carries
@@ -12,10 +12,8 @@ use std::fmt;
 use crate::charts::PayoffCurveGeometry;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
-use tantra_core::{
-    OptionsCapitalCheck, OrderSide, ResearchDossier, SuitabilityVerdict, UseCaseKind,
-    VerificationStatus,
-};
+use tantra_core::{OptionsCapitalCheck, OrderSide, SuitabilityVerdict};
+use tantra_research::{ResearchDossier, UseCaseKind, VerificationStatus};
 
 use crate::atoms::{Badge, BadgeTone, MetricValue};
 
@@ -198,7 +196,7 @@ fn seal(d: &ResearchDossier) -> VerificationSealViewModel {
     }
 }
 
-fn concentration(i: &tantra_core::PortfolioImpactDelta) -> ConcentrationDeltaViewModel {
+fn concentration(i: &tantra_research::PortfolioImpactDelta) -> ConcentrationDeltaViewModel {
     let metrics = vec![
         metric("hhi_before", "HHI before", i.hhi_before(), None),
         metric("hhi_after", "HHI after", i.hhi_after(), None),
@@ -338,7 +336,7 @@ fn options(o: &OptionsCapitalCheck) -> OptionsSuitabilityViewModel {
 }
 
 fn sip(
-    c: &tantra_core::CashFlowProjectionSummary,
+    c: &tantra_research::CashFlowProjectionSummary,
 ) -> Result<SipProjectionViewModel, DossierViewError> {
     let mut metrics = vec![metric(
         "total_contributed",

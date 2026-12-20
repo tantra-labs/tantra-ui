@@ -1,5 +1,5 @@
 //! Dossier plain-text renderer tests (tantra-ui plan 0012 / gap 0012).
-use tantra_core::ResearchDossier;
+use tantra_research::ResearchDossier;
 use tantra_ui_core::{ResearchDossierViewModel, dossier_text_lines};
 
 const RECEIPT: &str = r#"{"receipt_id":"00000000-0000-4000-8000-000000000002","lakehouse_commit_sha":"abcdef1234567","as_of_ist":"2026-11-27T15:30:00+05:30","backtest_run_ids":["bt-001"],"fee_schedule_id":"zerodha-2026-10","status":"verified"}"#;
@@ -8,7 +8,7 @@ const IMPACT: &str = r#"{"total_equity_before":{"amount":"1000000.00","currency"
 fn plan() -> String {
     std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../tantra-core/schema/golden/v10/TradePlan__long_signal.json"
+        "/../../../tantra-core/crates/tantra-research/schema/golden/v10/TradePlan__long_signal.json"
     ))
     .unwrap()
 }

@@ -14,11 +14,11 @@ use tantra_core::portfolio::{
     PortfolioAccount, PortfolioMode, PortfolioPosition, PortfolioSnapshot, PortfolioSource,
     PortfolioTotals,
 };
-use tantra_core::screener::{
+use tantra_core::types::{Currency, Exchange, InstrumentId, Money, Price, Quantity};
+use tantra_research::screener::{
     FilterOp, MetricKeySpec, MetricPeriod, MetricRef, PredicateValue, ScreenerFilterGroup,
     ScreenerFilterItem, ScreenerFilterPredicate, ScreenerScanRequest,
 };
-use tantra_core::types::{Currency, Exchange, InstrumentId, Money, Price, Quantity};
 
 fn dec(s: &str) -> Decimal {
     s.parse().unwrap()
