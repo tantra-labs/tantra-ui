@@ -8,7 +8,7 @@
 
 1. **Sizing & statutory fee duplication**: `tantra-ui-core` maintains standalone sizing/fee helpers alongside `tantra-core::sizing` and `tantra-market-finance::india::costs` (compounding `gap 0011` purity issues).
 2. **No `ResearchDossier` or `PayoffCurveGeometry` primitives**: `tantra-ui-charts` has intraday `LevelLine`/`ZoneBand`/`StopLine` (`gap 0007`), **but lacks option expiry/`T+n` payoff & break-even geometry** and `ResearchDossierViewModel` projections needed by WASM web charts and `tantra-tui`.
-3. **TUI/CLI blind to external MCP dossiers**: `tantra-tui` handles ACP `DisplayBlock::View` (`plan 0010`), but does not subscribe to `/api/v2/stream` `research_dossier` updates pushed by external Claude/Gemini MCP sessions, and `tantra-cli` `ask` still bypasses `AcpClient`.
+3. **TUI/CLI blind to external MCP dossiers**: `tantra-tui` handles ACP `DisplayBlock::View` (`plan 0010`), but does not subscribe to `/api/v2/stream` `research_dossier` updates pushed by external Claude/Gemini MCP sessions. (`tantra ask` now runs over `AcpClient`, `bce38dd`.)
 
 ## Why
 
@@ -18,4 +18,4 @@
 
 1. Delegate `tantra-ui-core` sizing/fee helpers to `tantra-core::sizing` and `FeeSchedulePort` (`tantra-market-finance`), exposing them through `tantra-ui-wasm`.
 2. Add `PayoffCurveGeometry` in `tantra-ui-charts` and `ResearchDossierViewModel` in `tantra-ui-core` (`wasm32-unknown-unknown` clean, zero floats, zero I/O).
-3. Render `ResearchDossier` in `tantra-tui` (Braille payoff/SIP fan charts + verification seal table) and `tantra-cli` (`tantra ask` on `AcpClient` + `tantra dossier list|show`).
+3. Render `ResearchDossier` in `tantra-tui` (Braille payoff/SIP fan charts + verification seal table) and `tantra-app` (`tantra ask` on `AcpClient` — done, + `tantra dossier list|show`).
