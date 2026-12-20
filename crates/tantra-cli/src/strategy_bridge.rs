@@ -113,11 +113,12 @@ impl StrategyBridgeRunner {
     }
 
     /// Where tool-run journals live.
-    fn journals_dir(&self) -> PathBuf {
-        self.journal_home
-            .clone()
-            .unwrap_or_else(crate::runner::tantra_home_dir)
-            .join("journals")
+    fn journals_dir(&self) -> Option<PathBuf> {
+        let home = match &self.journal_home {
+            Some(home) => home.clone(),
+            None => crate::runner::tantra_home_dir().ok()?,
+        };
+        Some(home.join("journals"))
     }
 
     /// Runs one engine call and journals it as a `kind: "tool"` run.
@@ -158,8 +159,11 @@ impl StrategyBridgeRunner {
             "created_at": started_at.to_rfc3339(),
             "started_at": started_at.to_rfc3339(),
         });
+        let Some(journals_dir) = self.journals_dir() else {
+            return;
+        };
         let Ok(mut writer) =
-            FileJournalWriter::create_from_value(&self.journals_dir(), &run_id, &running_manifest)
+            FileJournalWriter::create_from_value(&journals_dir, &run_id, &running_manifest)
         else {
             return;
         };

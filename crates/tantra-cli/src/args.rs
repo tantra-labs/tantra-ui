@@ -247,13 +247,13 @@ pub struct ServeArgs {
     /// Allowed CORS origin (repeatable); omit to disable CORS.
     #[arg(long = "cors-origin")]
     pub cors_origin: Vec<String>,
-    /// Directory holding one JSON profile per user (`/profile` routes). Default `data/profiles`.
+    /// Directory holding one JSON profile per user (`/profile` routes). Default `<TANTRA_HOME>/state/profiles` (absolute).
     #[arg(long)]
     pub profiles_dir: Option<PathBuf>,
-    /// Directory holding one JSON portfolio per user (`/portfolio` routes). Default `data/portfolios`.
+    /// Directory holding one JSON portfolio per user (`/portfolio` routes). Default `<TANTRA_HOME>/state/portfolios` (absolute).
     #[arg(long)]
     pub portfolios_dir: Option<PathBuf>,
-    /// Directory holding one sub-directory per backtest run. Default `data/journals`.
+    /// Directory holding one sub-directory per backtest run. Default `<TANTRA_HOME>/state/journals` (absolute).
     #[arg(long)]
     pub journals_dir: Option<PathBuf>,
     /// Bearer-token file (TOML); enables auth when set. Omit to run with auth off.
@@ -764,13 +764,13 @@ pub enum CliCommand {
         /// Allowed CORS origin (repeatable); omit to disable CORS.
         #[arg(long = "cors-origin")]
         cors_origin: Vec<String>,
-        /// Directory holding one JSON profile per user (`/profile` routes). Default `data/profiles`.
+        /// Directory holding one JSON profile per user (`/profile` routes). Default `<TANTRA_HOME>/state/profiles` (absolute).
         #[arg(long)]
         profiles_dir: Option<PathBuf>,
-        /// Directory holding one JSON portfolio per user (`/portfolio` routes). Default `data/portfolios`.
+        /// Directory holding one JSON portfolio per user (`/portfolio` routes). Default `<TANTRA_HOME>/state/portfolios` (absolute).
         #[arg(long)]
         portfolios_dir: Option<PathBuf>,
-        /// Directory holding one sub-directory per backtest run. Default `data/journals`.
+        /// Directory holding one sub-directory per backtest run. Default `<TANTRA_HOME>/state/journals` (absolute).
         #[arg(long)]
         journals_dir: Option<PathBuf>,
         /// Bearer-token file (TOML); enables auth when set. Omit to run with auth off.

@@ -3,18 +3,30 @@
 use std::io::IsTerminal;
 use std::process::ExitCode;
 
-use tantra_cli::args::parse;
+use tantra_cli::args::{Command, parse};
 use tantra_cli::jobs_runtime::boot_recover;
 use tantra_cli::runner::{CliError, CommandOutcome, resolve_catalog, run, tantra_home_dir};
 use tantra_tui::{AgentConnection, TuiApp};
 
 fn main() -> ExitCode {
     let cli = parse();
-    // Crash recovery sweep of interrupted run journals (job & tool runs):
-    // Pending/Running snapshots are normalized to Failed before commands run.
-    let recovered = boot_recover(Some(&tantra_home_dir()));
-    if recovered > 0 && !cli.quiet {
-        eprintln!("tantra: crash recovery normalized {recovered} interrupted run journal(s)");
+    // Crash recovery sweep of interrupted run journals (job & tool runs): only the
+    // commands that own those journals perform it (gap 0010); serve/help/others never write.
+    if matches!(cli.command, Command::Jobs(_) | Command::Tools(_)) {
+        match tantra_home_dir() {
+            Ok(home) => {
+                let recovered = boot_recover(Some(&home));
+                if recovered > 0 && !cli.quiet {
+                    eprintln!(
+                        "tantra: crash recovery normalized {recovered} interrupted run journal(s)"
+                    );
+                }
+            }
+            Err(e) => {
+                eprintln!("tantra: error: {e}");
+                return ExitCode::from(1);
+            }
+        }
     }
     match run(&cli) {
         Ok(outcome) => {

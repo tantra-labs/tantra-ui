@@ -45,9 +45,10 @@ pub use jobs_runtime::{
 };
 pub use paper::{run_embedded_report, run_server_instructions};
 pub use runner::{
-    CliError, CommandOutcome, resolve_provider, run, run_doctor_with_home, run_health_with_home,
-    run_jobs_with_home, run_mcp, run_mcp_with_home, run_memory_with_home, run_plugin_with_home,
-    run_purge_with_home, run_skills_with_home, run_tools, run_with_provider,
+    CliError, CommandOutcome, HomeError, ServeStateDirs, prepare_serve_state, resolve_provider,
+    resolve_tantra_home, run, run_doctor_with_home, run_health_with_home, run_jobs_with_home,
+    run_mcp, run_mcp_with_home, run_memory_with_home, run_plugin_with_home, run_purge_with_home,
+    run_skills_with_home, run_tools, run_with_provider, serve_state_dirs, tantra_home_dir,
 };
 pub use strategy_bridge::StrategyBridge;
 pub use study_loop::{config_from_args, run_study_loop};

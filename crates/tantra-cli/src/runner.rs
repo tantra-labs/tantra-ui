@@ -103,17 +103,92 @@ pub enum CommandOutcome {
     StudyLoopReport(String),
 }
 
-/// The CLI home directory (`~/.tantra`, override with `TANTRA_HOME`).
-pub fn tantra_home_dir() -> PathBuf {
-    if let Ok(home) = std::env::var("TANTRA_HOME") {
-        if !home.trim().is_empty() {
-            return PathBuf::from(home);
-        }
+/// Failure to resolve the Tantra home directory (gap 0010): never falls back to a relative path.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum HomeError {
+    /// Neither `TANTRA_HOME` nor a platform home directory is set.
+    #[error(
+        "cannot resolve the tantra home directory: set TANTRA_HOME or ensure HOME (USERPROFILE on Windows) is set"
+    )]
+    Unresolved,
+    /// The resolved home directory is not an absolute path.
+    #[error("tantra home directory `{0}` is not absolute; set TANTRA_HOME to an absolute path")]
+    NotAbsolute(String),
+}
+
+impl From<HomeError> for CliError {
+    fn from(err: HomeError) -> Self {
+        Self::Execution(err.to_string())
     }
-    if let Ok(user_home) = std::env::var("HOME") {
-        PathBuf::from(user_home).join(".tantra")
+}
+
+/// Pure resolution of the home directory from explicit env values.
+///
+/// `TANTRA_HOME` wins; otherwise `<platform home>/.tantra`. Empty values are ignored.
+pub fn resolve_tantra_home(
+    tantra_home: Option<&str>,
+    user_home: Option<&str>,
+) -> Result<PathBuf, HomeError> {
+    let non_empty = |v: Option<&str>| {
+        v.map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+    };
+    let path = match non_empty(tantra_home) {
+        Some(p) => p,
+        None => non_empty(user_home)
+            .ok_or(HomeError::Unresolved)?
+            .join(".tantra"),
+    };
+    if path.is_absolute() {
+        Ok(path)
     } else {
-        PathBuf::from(".tantra")
+        Err(HomeError::NotAbsolute(path.display().to_string()))
+    }
+}
+
+/// The CLI home directory (`TANTRA_HOME`, else `<platform home>/.tantra`).
+pub fn tantra_home_dir() -> Result<PathBuf, HomeError> {
+    let user_home = std::env::var("HOME")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| std::env::var("USERPROFILE").ok());
+    resolve_tantra_home(
+        std::env::var("TANTRA_HOME").ok().as_deref(),
+        user_home.as_deref(),
+    )
+}
+
+/// Absolute persistence directories for `tantra serve` (default under `<home>/state`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServeStateDirs {
+    /// `<home>/state`.
+    pub state: PathBuf,
+    /// Profiles directory.
+    pub profiles: PathBuf,
+    /// Portfolios directory.
+    pub portfolios: PathBuf,
+    /// Backtest run journals directory.
+    pub journals: PathBuf,
+}
+
+/// Resolves serve state directories against `home`; explicit args override the defaults.
+pub fn serve_state_dirs(args: &ServeArgs, home: &Path) -> ServeStateDirs {
+    let state = home.join("state");
+    ServeStateDirs {
+        profiles: args
+            .profiles_dir
+            .clone()
+            .unwrap_or_else(|| state.join("profiles")),
+        portfolios: args
+            .portfolios_dir
+            .clone()
+            .unwrap_or_else(|| state.join("portfolios")),
+        journals: args
+            .journals_dir
+            .clone()
+            .unwrap_or_else(|| state.join("journals")),
+        state,
     }
 }
 
@@ -661,23 +736,41 @@ fn run_scan(args: &ScanArgs) -> Result<CommandOutcome, CliError> {
     scan::run_scan_args(args)
 }
 
+/// Resolves, creates and logs the serve state directories.
+pub fn prepare_serve_state(args: &ServeArgs, home: &Path) -> Result<ServeStateDirs, CliError> {
+    let dirs = serve_state_dirs(args, home);
+    for dir in [&dirs.profiles, &dirs.portfolios, &dirs.journals] {
+        std::fs::create_dir_all(dir).map_err(|e| {
+            CliError::Execution(format!("cannot create state dir {}: {e}", dir.display()))
+        })?;
+    }
+    eprintln!(
+        "tantra: serve state={} profiles={} portfolios={} journals={}",
+        dirs.state.display(),
+        dirs.profiles.display(),
+        dirs.portfolios.display(),
+        dirs.journals.display()
+    );
+    Ok(dirs)
+}
+
 /// Boots `tantra-runtime-server` and blocks until `Ctrl-C`/`SIGTERM`.
 ///
 /// `run_server_blocking` prints `listening on http://<addr>` itself once bound and performs its
 /// own graceful shutdown; this just builds the `ServeConfig` from CLI args and maps the result.
 fn run_serve(args: &ServeArgs) -> Result<CommandOutcome, CliError> {
+    run_serve_with_home(args, &tantra_home_dir()?)
+}
+
+/// Prepares serve state under an explicit home (creating the directories) and boots the server.
+pub fn run_serve_with_home(args: &ServeArgs, home: &Path) -> Result<CommandOutcome, CliError> {
+    let dirs = prepare_serve_state(args, home)?;
     let mut config = tantra_runtime_server::ServeConfig::new(args.data_dir.clone());
     config.addr = args.addr;
     config.cors_origins = args.cors_origin.clone();
-    if let Some(dir) = &args.profiles_dir {
-        config.runs.profiles_dir = dir.clone();
-    }
-    if let Some(dir) = &args.portfolios_dir {
-        config.runs.portfolios_dir = dir.clone();
-    }
-    if let Some(dir) = &args.journals_dir {
-        config.runs.journals_dir = dir.clone();
-    }
+    config.runs.profiles_dir = dirs.profiles;
+    config.runs.portfolios_dir = dirs.portfolios;
+    config.runs.journals_dir = dirs.journals;
     config.auth.tokens_file = args.tokens_file.clone();
     config.allow_insecure_bind = args.allow_insecure_bind;
 
@@ -689,7 +782,7 @@ fn run_serve(args: &ServeArgs) -> Result<CommandOutcome, CliError> {
 }
 
 fn run_jobs(args: &JobsArgs) -> Result<CommandOutcome, CliError> {
-    run_jobs_with_home(args, &tantra_home_dir())
+    run_jobs_with_home(args, &tantra_home_dir()?)
 }
 
 /// Runs a `tantra jobs` command against an explicit home directory
@@ -1067,7 +1160,7 @@ fn run_verify(args: &VerifyArgs) -> Result<CommandOutcome, CliError> {
 }
 
 fn run_memory(args: &MemoryArgs) -> Result<CommandOutcome, CliError> {
-    run_memory_with_home(args, &tantra_home_dir())
+    run_memory_with_home(args, &tantra_home_dir()?)
 }
 
 /// Runs a `tantra memory` command against an explicit home directory.
@@ -1188,7 +1281,7 @@ const BUILTIN_PLUGINS: [(&str, &str); 4] = [
 ];
 
 fn run_plugin(args: &PluginArgs) -> Result<CommandOutcome, CliError> {
-    run_plugin_with_home(args, &tantra_home_dir())
+    run_plugin_with_home(args, &tantra_home_dir()?)
 }
 
 /// Runs a `tantra plugin` command against an explicit home directory.
@@ -1436,7 +1529,7 @@ fn run_plugin_marketplace(
 }
 
 fn run_skills(args: &SkillsArgs) -> Result<CommandOutcome, CliError> {
-    run_skills_with_home(args, &tantra_home_dir())
+    run_skills_with_home(args, &tantra_home_dir()?)
 }
 
 /// Runs a `tantra skills` command against an explicit home directory.
@@ -1498,7 +1591,7 @@ pub fn run_skills_with_home(args: &SkillsArgs, home: &Path) -> Result<CommandOut
 }
 
 pub fn run_mcp(args: &McpArgs) -> Result<CommandOutcome, CliError> {
-    run_mcp_with_home(args, &tantra_home_dir())
+    run_mcp_with_home(args, &tantra_home_dir()?)
 }
 
 /// Runs a `tantra mcp` command against an explicit home directory.
@@ -1638,7 +1731,7 @@ pub fn run_tools(args: &ToolsArgs) -> Result<CommandOutcome, CliError> {
 }
 
 fn run_doctor(args: &DoctorArgs) -> Result<CommandOutcome, CliError> {
-    run_doctor_with_home(&tantra_home_dir(), args)
+    run_doctor_with_home(&tantra_home_dir()?, args)
 }
 
 /// Runs a `tantra doctor` check against an explicit home directory.
@@ -1737,7 +1830,7 @@ pub fn run_doctor_with_home(home: &Path, args: &DoctorArgs) -> Result<CommandOut
 }
 
 fn run_purge(args: &PurgeArgs) -> Result<CommandOutcome, CliError> {
-    run_purge_with_home(&tantra_home_dir(), args)
+    run_purge_with_home(&tantra_home_dir()?, args)
 }
 
 /// Runs a `tantra purge` against an explicit home directory.
@@ -1796,7 +1889,7 @@ pub fn run_purge_with_home(home: &Path, args: &PurgeArgs) -> Result<CommandOutco
 }
 
 fn run_health() -> Result<CommandOutcome, CliError> {
-    run_health_with_home(&tantra_home_dir())
+    run_health_with_home(&tantra_home_dir()?)
 }
 
 /// Emit a factual health report for what this CLI genuinely wires, given an
