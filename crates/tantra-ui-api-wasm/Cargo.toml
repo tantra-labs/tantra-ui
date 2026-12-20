@@ -23,6 +23,7 @@ tantra-core.workspace = true
 tantra-research.workspace = true
 tantra-market-compute.workspace = true
 tantra-ui-core.workspace = true
+tantra-ledger.workspace = true
 # Deterministic single-user paper exchange (plan 0008 D1): the in-browser
 # session wraps this owned, zero-I/O, Decimal-only matching engine. WASM-safe.
 tantra-exec-paper.workspace = true

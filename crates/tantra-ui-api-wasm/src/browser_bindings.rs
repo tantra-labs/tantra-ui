@@ -8,6 +8,7 @@ use std::str::FromStr;
 use rust_decimal::Decimal;
 use wasm_bindgen::prelude::*;
 
+use crate::ledger_bindings::{self, FlowDto, ValuationDto};
 use crate::{analytics, costs, indicators};
 
 fn parse_decimals(json: &str) -> Result<Vec<Decimal>, JsValue> {
@@ -354,4 +355,34 @@ pub fn stochastic_js(
             .map(|r| r.map(|(k, d)| (k.to_string(), opt_str(d))))
             .collect();
     to_json(&out)
+}
+
+/// JS-facing XIRR. `flows_json` is a JSON array of `{date, amount}` (decimal
+/// string amounts, INR); `terminal_json` is one `{date, amount}`. Returns the
+/// annualised rate as a decimal string.
+#[wasm_bindgen(js_name = xirr)]
+pub fn xirr_js(flows_json: &str, terminal_json: &str) -> Result<String, JsValue> {
+    let flows: Vec<FlowDto> = serde_json::from_str(flows_json)
+        .map_err(|e| JsValue::from_str(&format!("invalid flows JSON: {e}")))?;
+    let terminal: FlowDto = serde_json::from_str(terminal_json)
+        .map_err(|e| JsValue::from_str(&format!("invalid terminal JSON: {e}")))?;
+    let rate =
+        ledger_bindings::xirr(&flows, &terminal).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(rate.to_string())
+}
+
+/// JS-facing TWRR series. `points_json` is a JSON array of
+/// `{date, market_value, external_flow}` (decimal strings). Returns a JSON
+/// array of `{date, value}` with decimal-string values.
+#[wasm_bindgen(js_name = twrrSeries)]
+pub fn twrr_series_js(points_json: &str) -> Result<String, JsValue> {
+    let points: Vec<ValuationDto> = serde_json::from_str(points_json)
+        .map_err(|e| JsValue::from_str(&format!("invalid valuation JSON: {e}")))?;
+    let series =
+        ledger_bindings::twrr_series(&points).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    let out: Vec<serde_json::Value> = series
+        .into_iter()
+        .map(|(d, v)| serde_json::json!({ "date": d.to_string(), "value": v.to_string() }))
+        .collect();
+    serde_json::to_string(&out).map_err(|e| JsValue::from_str(&e.to_string()))
 }

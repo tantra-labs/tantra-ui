@@ -24,6 +24,7 @@ tantra-research = { path = "../tantra-core/crates/tantra-research" }
 # WASM-portable single-user venue; enables the CSR in-browser paper session.
 tantra-exec-paper = { path = "../tantra-exec/crates/tantra-exec-paper" }
 # Canonical Indian fee schedule (FeeSchedulePort impl), WASM-clean (plan 0012 / gap 0012).
+tantra-ledger = { path = "../tantra-ledger/crates/tantra-ledger" }
 tantra-market-compute = { path = "../tantra-market/crates/tantra-market-compute" }
 # Agent-chat wiring (from upstream) kept for CLI/TUI integration with the
 # tantra-agent workspace.

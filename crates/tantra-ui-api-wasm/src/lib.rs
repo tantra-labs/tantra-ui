@@ -14,7 +14,7 @@
 //! - **Zero-floats**: all math is `Decimal`; `f64` conversion in [`charts`] is
 //!   strictly isolated at the `window.tantraCharts` JS bridge boundary.
 //! - **Tests in `tests/`**: `analytics_test.rs`, `costs_test.rs`,
-//!   `golden_parity_test.rs`, `indicators_test.rs`, `margin_test.rs`,
+//!   `golden_parity_test.rs`, `indicators_test.rs`, `ledger_bindings_test.rs`, `margin_test.rs`,
 //!   `pairing_test.rs`, `paper_test.rs`, `payoff_test.rs`, `pricing_test.rs`,
 //!   `replay_test.rs`, `screener_test.rs`.
 
@@ -26,6 +26,7 @@ pub mod browser_bindings;
 pub mod charts;
 pub mod costs;
 pub mod indicators;
+pub mod ledger_bindings;
 pub mod margin;
 pub mod pairing;
 pub mod paper;

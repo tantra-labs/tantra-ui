@@ -1,7 +1,7 @@
 # Gap 0015: `tantra-ui-api-wasm` Lacks `xirr` / `twrr_series` and Discrete Lot-SIP Rebalance Browser Bindings
 
 - **Severity**: medium
-- **Status**: open
+- **Status**: open (narrowed 2026-12-20: `xirr` / `twrrSeries` exported via `src/ledger_bindings.rs` + `browser_bindings.rs`, wasm32 + `--features browser` green, tests `ledger_bindings_test.rs`; sign convention: deposits positive, withdrawals negative, terminal value positive. Remaining: `rebalanceEqualWeightLotPool` / `simulateEqualWeightLotSip`, blocked on `tantra-ledger` `lot_rebalance` config/plan/simulation types deriving serde (file under ledger gap 0027), then the `tantra-ui-web` stand-in deletion, gap 0093.)
 - **Area**: `crates/tantra-ui-api-wasm` (`Cargo.toml`, `src/analytics.rs`, `src/browser_bindings.rs`)
 - **Related**: `tantra-ledger` gap `0027`, `tantra-runtime` gap `0056`, `tantra-ui-web` gap `0093`
 
