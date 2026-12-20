@@ -3,12 +3,37 @@
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
+use rust_decimal::Decimal;
 use tantra_ui_core::highlight::HighlightClass;
+use tantra_ui_core::strategy::MarketBar;
 
 use tantra_tui::agent_chat::{AgentMessage, AgentRole, ChatTranscript};
 use tantra_tui::app::{ActiveTab, SLASH_COMMANDS, TuiApp};
 use tantra_tui::keybindings::{Action, handle_key};
 use tantra_tui::layout::LayoutModel;
+
+fn fixture_bars(n: usize) -> Vec<MarketBar> {
+    (0..n)
+        .map(|i| {
+            let wave = Decimal::from((i as i64 % 10) - 5);
+            let close = Decimal::from(100 + i as i64) + wave;
+            MarketBar {
+                open: close - Decimal::ONE,
+                high: close + Decimal::from(2),
+                low: close - Decimal::from(2),
+                close,
+                volume: 1000 + i as u64,
+            }
+        })
+        .collect()
+}
+
+/// Deliver deterministic bars for every outstanding bars request.
+fn feed_bars(app: &mut TuiApp) {
+    while let Some(sym) = app.take_bars_request() {
+        app.apply_strategy_bars(sym, Ok(fixture_bars(80)));
+    }
+}
 
 #[test]
 fn new_app_starts_on_agent_chat() {
@@ -430,6 +455,9 @@ fn test_backtest_tab_render_and_quadrants() {
     let backend = TestBackend::new(120, 40);
     let mut terminal = Terminal::new(backend).unwrap();
     let mut app = TuiApp::new();
+    app.run_backtest_for_strategy("").unwrap();
+    app.suggest_for_strategy("").unwrap();
+    feed_bars(&mut app);
     app.active_tab = ActiveTab::Backtest;
 
     assert!(app.backtest_report.is_some());
@@ -457,16 +485,19 @@ fn test_slash_commands_phase3_workflow() {
 
     // 2. /backtest turtle_breakout
     app.execute_slash_command("/backtest turtle_breakout");
+    feed_bars(&mut app);
     assert_eq!(app.active_tab, ActiveTab::Backtest);
     assert!(app.backtest_report.is_some());
 
     // 3. /tune turtle_breakout
     app.execute_slash_command("/tune turtle_breakout");
+    feed_bars(&mut app);
     assert_eq!(app.active_tab, ActiveTab::Backtest);
     assert!(app.optimization_result.is_some());
 
     // 4. /suggest turtle_breakout
     app.execute_slash_command("/suggest turtle_breakout");
+    feed_bars(&mut app);
     assert_eq!(app.active_tab, ActiveTab::Backtest);
     assert!(app.trade_suggestion.is_some());
 }
@@ -485,7 +516,10 @@ fn test_interactive_hotkeys_algos_to_backtest() {
         state: KeyEventState::NONE,
     };
     app.on_key(key_enter);
+    feed_bars(&mut app);
     assert_eq!(app.active_tab, ActiveTab::Backtest);
+    assert!(app.backtest_report.is_some());
+    assert!(!app.backtest_equity_curve.is_empty());
 
     // Return to Algos and press 'T' to tune
     app.active_tab = ActiveTab::Algos;
@@ -496,6 +530,7 @@ fn test_interactive_hotkeys_algos_to_backtest() {
         state: KeyEventState::NONE,
     };
     app.on_key(key_t);
+    feed_bars(&mut app);
     assert_eq!(app.active_tab, ActiveTab::Backtest);
     assert!(app.optimization_result.is_some());
 

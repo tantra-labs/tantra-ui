@@ -86,6 +86,8 @@ pub fn run_embedded_report(cash: Decimal, seed: Option<u64>) -> String {
         .map(|o| o.avg_fill_price.value())
         .unwrap_or(Decimal::ZERO);
     let net = ex.positions().get(&inst).copied().unwrap_or(Decimal::ZERO);
+    // Normalise a negative zero (a flat round trip) so the report prints `0`.
+    let net = if net.is_zero() { Decimal::ZERO } else { net };
     out.push_str(&format!("Sell VWAP: {sell_vwap}\n"));
     out.push_str(&format!("Net position: {net}\n"));
     out.push_str(&format!("Cash: {}\n", ex.cash()));
