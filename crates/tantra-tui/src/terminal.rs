@@ -5,15 +5,17 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use crossterm::event::{self, Event};
+use crossterm::cursor::Show;
+use crossterm::event::{Event, EventStream};
 use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
 };
+use futures::StreamExt;
 use ratatui::Terminal;
 use ratatui::backend::CrosstermBackend;
 use tantra_agent_acp::{AcpClient, ClientEvent};
-use tokio::sync::mpsc;
+use tokio::sync::{Mutex, mpsc};
 
 use crate::agent_chat::{AgentMessage, AgentRole, AgentStreamUpdate};
 use crate::agent_link::{AgentConnection, connect, map_client_event};
@@ -44,22 +46,16 @@ pub async fn run_terminal(mut app: TuiApp, conn: AgentConnection) -> Result<(), 
     .map_err(|_| io::Error::other("agent connection timed out"))?
     .map_err(|e| io::Error::other(connect_error_message(&conn, &e.to_string())))?;
 
+    install_panic_hook();
     enable_raw_mode()?;
+    let _guard = TerminalGuard;
     let mut stdout = io::stdout();
-    if let Err(e) = execute!(stdout, EnterAlternateScreen) {
-        let _ = disable_raw_mode();
-        return Err(e);
-    }
+    execute!(stdout, EnterAlternateScreen)?;
     let backend = CrosstermBackend::new(stdout);
-    let mut terminal = match Terminal::new(backend) {
-        Ok(t) => t,
-        Err(e) => {
-            let _ = disable_raw_mode();
-            return Err(e);
-        }
-    };
+    let mut terminal = Terminal::new(backend)?;
 
-    let res = run_loop(
+    // `_guard` restores the terminal on every exit path (return, `?`, unwind).
+    run_loop(
         &mut terminal,
         &mut app,
         conn,
@@ -68,14 +64,65 @@ pub async fn run_terminal(mut app: TuiApp, conn: AgentConnection) -> Result<(), 
         ev_rx,
         runtime_token,
     )
-    .await;
+    .await
+}
 
-    // Clean teardown
-    disable_raw_mode()?;
-    execute!(terminal.backend_mut(), LeaveAlternateScreen)?;
-    terminal.show_cursor()?;
+/// Best-effort terminal restore: leave raw mode and the alternate screen, show the cursor.
+/// Idempotent and infallible (errors are ignored), so it is safe from a panic hook or `Drop`.
+pub fn restore_terminal() {
+    let _ = disable_raw_mode();
+    let _ = execute!(io::stdout(), LeaveAlternateScreen, Show);
+}
 
-    res
+/// RAII guard that restores the terminal when dropped.
+pub struct TerminalGuard;
+
+impl Drop for TerminalGuard {
+    fn drop(&mut self) {
+        restore_terminal();
+    }
+}
+
+/// Install (once) a panic hook that restores the terminal before the previous hook prints.
+/// Needed because the release profile uses `panic = "abort"`, so `Drop` never runs.
+pub fn install_panic_hook() {
+    static INSTALLED: std::sync::Once = std::sync::Once::new();
+    INSTALLED.call_once(|| {
+        let prev = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            restore_terminal();
+            prev(info);
+        }));
+    });
+}
+
+/// Resolves when SIGTERM or SIGHUP arrives (never on non-unix).
+#[cfg(unix)]
+async fn shutdown_signal() {
+    use tokio::signal::unix::{SignalKind, signal};
+    let (Ok(mut term), Ok(mut hup)) = (
+        signal(SignalKind::terminate()),
+        signal(SignalKind::hangup()),
+    ) else {
+        return std::future::pending().await;
+    };
+    tokio::select! {
+        _ = term.recv() => {}
+        _ = hup.recv() => {}
+    }
+}
+
+#[cfg(not(unix))]
+async fn shutdown_signal() {
+    std::future::pending::<()>().await
+}
+
+/// Outcome of a client call run off the render loop.
+enum BgResult {
+    ModelSet(String),
+    ModelFailed(String),
+    ModelTimeout,
+    PromptFailed(String),
 }
 
 /// `runtime` block of `tantra.jsonc` (discovered from cwd/user dir). A load or resolve failure
@@ -121,10 +168,16 @@ async fn run_loop(
     ev_rx: mpsc::Receiver<ClientEvent>,
     runtime_token: Option<String>,
 ) -> Result<(), io::Error> {
-    let mut client = client;
+    let client = Arc::new(Mutex::new(client));
     let mut ev_rx = ev_rx;
     let mut events_open = true;
-    sync_models(app, &client);
+    sync_models(app, &*client.lock().await);
+    let (bg_tx, mut bg_rx) = mpsc::channel::<BgResult>(8);
+    let mut keys = EventStream::new();
+    let mut tick = tokio::time::interval(Duration::from_millis(30));
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let shutdown = shutdown_signal();
+    tokio::pin!(shutdown);
 
     let (rs_tx, mut rs_rx) = mpsc::channel(8);
     // Aborted on drop, so every return path below closes the feed socket.
@@ -222,10 +275,10 @@ async fn run_loop(
             .await
             {
                 Ok(Ok((c, rx))) => {
-                    client = c;
+                    *client.lock().await = c;
                     ev_rx = rx;
                     events_open = true;
-                    sync_models(app, &client);
+                    sync_models(app, &*client.lock().await);
                 }
                 Ok(Err(e)) => system_msg(app, format!("New session failed: {e}")),
                 Err(_) => system_msg(app, "reconnect timed out after 10s".to_string()),
@@ -250,34 +303,65 @@ async fn run_loop(
             }
         }
 
-        if app.cancel_requested {
-            app.cancel_requested = false;
-            client.cancel().await;
-        }
-
-        if let Some(id) = app.pending_model.take() {
-            match tokio::time::timeout(Duration::from_secs(10), client.set_model(&id)).await {
-                Ok(Ok(())) => {
+        while let Ok(r) = bg_rx.try_recv() {
+            match r {
+                BgResult::ModelSet(id) => {
                     app.model_name = id.clone();
                     app.base_model_name = id.clone();
                     system_msg(app, format!("Model set to {id}"));
                 }
-                Ok(Err(e)) => system_msg(app, format!("Model switch failed: {e}")),
-                Err(_) => system_msg(app, "model switch timed out after 10s".to_string()),
+                BgResult::ModelFailed(e) => system_msg(app, format!("Model switch failed: {e}")),
+                BgResult::ModelTimeout => {
+                    system_msg(app, "model switch timed out after 10s".to_string())
+                }
+                BgResult::PromptFailed(e) => app.apply_stream_update(AgentStreamUpdate::Error(e)),
             }
+        }
+
+        if app.cancel_requested {
+            app.cancel_requested = false;
+            let client = Arc::clone(&client);
+            tokio::spawn(async move { client.lock().await.cancel().await });
+        }
+
+        if let Some(id) = app.pending_model.take() {
+            let client = Arc::clone(&client);
+            let tx = bg_tx.clone();
+            tokio::spawn(async move {
+                let res = tokio::time::timeout(Duration::from_secs(10), async {
+                    client.lock().await.set_model(&id).await
+                })
+                .await;
+                let _ = tx
+                    .send(match res {
+                        Ok(Ok(())) => BgResult::ModelSet(id),
+                        Ok(Err(e)) => BgResult::ModelFailed(e.to_string()),
+                        Err(_) => BgResult::ModelTimeout,
+                    })
+                    .await;
+            });
         }
 
         if let Some(prompt) = app.pending_prompt.take() {
-            if let Err(e) = client.prompt(prompt).await {
-                app.apply_stream_update(AgentStreamUpdate::Error(e.to_string()));
-            }
+            let client = Arc::clone(&client);
+            let tx = bg_tx.clone();
+            tokio::spawn(async move {
+                if let Err(e) = client.lock().await.prompt(prompt).await {
+                    let _ = tx.send(BgResult::PromptFailed(e.to_string())).await;
+                }
+            });
         }
 
-        // Poll for input with short timeout for responsive token rendering
-        if event::poll(Duration::from_millis(30))? {
-            if let Event::Key(key) = event::read()? {
-                app.on_key(key);
-            }
+        // Wake on input, resize, shutdown signal, or the render tick (token streaming).
+        tokio::select! {
+            _ = tick.tick() => {}
+            _ = &mut shutdown => app.should_quit = true,
+            ev = keys.next() => match ev {
+                Some(Ok(Event::Key(key))) => app.on_key(key),
+                Some(Ok(_)) => {}
+                Some(Err(e)) => return Err(e),
+                None => app.should_quit = true,
+            },
         }
     }
     Ok(())

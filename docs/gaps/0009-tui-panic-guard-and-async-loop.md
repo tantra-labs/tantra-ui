@@ -1,6 +1,6 @@
 # 0009 — TUI never restores the terminal on panic and blocks input on network awaits
 
-**Status**: open
+**Status**: open (narrowed 2026-12-20: `TerminalGuard` + panic hook, `EventStream` select loop, SIGTERM/SIGHUP, spawned `set_model`/`prompt`/`cancel` landed; remaining: `connect` on `reset_session` still awaited inline (10 s), `Event::Resize`/mouse/paste only trigger redraw, pty panic-injection smoke test is manual)
 **Filed**: 2026-11-23 — workspace design review (root plan 0021) · **Kind**: design-flaw · **Severity**: medium
 **Plan**: [0011](../plans/0011-design-review-2026-11.md)
 
