@@ -1,7 +1,7 @@
 //! Research dossier view models (tantra-ui plan 0012 / gap 0012).
 //!
 //! Pure, zero-float projections of a [`tantra_research::ResearchDossier`], shared
-//! by the WASM web UI and `tantra-tui`. No I/O, no clock.
+//! by the WASM web UI and `tantra-app` (tui). No I/O, no clock.
 //!
 //! Option payoff geometry leaves `one_sigma` unset because the dossier carries
 //! no spot price; callers may apply `PayoffCurveGeometry::with_one_sigma_pct`.

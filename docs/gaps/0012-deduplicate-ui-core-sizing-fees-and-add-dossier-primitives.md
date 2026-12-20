@@ -1,7 +1,7 @@
 # 0012 — `tantra-ui-core` duplicates sizing/fee math and lacks WASM/TUI `ResearchDossier` & option-payoff primitives
 
 **Status**: open (narrowed 2026-12-20: sizing/fee delegation, `PayoffCurveGeometry`, `ResearchDossierViewModel`, `tantra dossier list|show`, `/api/v2/stream` dossier feed and the TUI Braille payoff chart + verification-seal table are done. Remaining: `tantra ask` still bypasses `AcpClient`; TUI SIP fan chart; `tantra-ui-wasm` exposure of the sizing/fee helpers.)
-**Area**: `tantra-ui-core`, `tantra-ui-charts`, `tantra-ui-wasm`, `tantra-tui`, `tantra-cli`
+**Area**: `tantra-ui-core`, `tantra-ui-charts`, `tantra-ui-wasm`, `tantra-app`
 **Plan**: [`0012`](../plans/0012-research-dossier-core-view-models-and-tui-cli-parity.md) (root [`0024`](../../../docs/plans/0024-autonomous-portfolio-aware-verifiable-research-platform.md))
 
 ## What's duplicated or missing

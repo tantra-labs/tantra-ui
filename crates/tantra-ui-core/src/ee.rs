@@ -4,8 +4,8 @@
 //! This is the **single shared source** for the EE+ level-map / signals /
 //! positioning geometry consumed by all three workstation surfaces:
 //! - the Leptos CSR web view layer (`tantra-ui-app/src/studio_ee.rs`),
-//! - the Ratatui TUI positioning panel (`tantra-tui/src/positioning.rs`),
-//! - the `tantra elephant` CLI report (`tantra-cli/src/elephant.rs`).
+//! - the Ratatui TUI positioning panel (`tantra-app/src/tui/positioning.rs`),
+//! - the `tantra elephant` CLI report (`tantra-app/src/elephant.rs`).
 //!
 //! Everything here is WASM-clean, zero-I/O, and `Decimal`-exact: the helpers
 //! build the same `tantra_ui_charts` geometry (`LevelLine`, `ZoneBand`,

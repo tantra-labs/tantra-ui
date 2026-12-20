@@ -1,5 +1,5 @@
 # tantra-ui (L5 Face)
-Leptos 0.8 WASM Strategy Studio (`tantra-ui-app`), Ratatui TUI (`tantra-tui`), CLI (`tantra-cli`). Keep layout/rendering atoms separate from reactive state signals. Reads `.agents/HANDOFF.md` before work.
+Leptos 0.8 WASM Strategy Studio (`tantra-ui-app`), Ratatui TUI + CLI (`tantra-app`). Keep layout/rendering atoms separate from reactive state signals. Reads `.agents/HANDOFF.md` before work.
 
 ## Invariants
 - Web crates compile to `wasm32-unknown-unknown`: no OS threads, no blocking fs.

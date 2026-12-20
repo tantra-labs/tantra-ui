@@ -9,7 +9,7 @@ description = "Canonical WASM-safe analytics, indicators, costs, payoff, pricing
 
 [lib]
 name = "tantra_ui_wasm"
-# Built as default `rlib` for Rust workspace consumers (including `tantra-cli`
+# Built as default `rlib` for Rust workspace consumers (including `tantra-app`
 # under `[profile.prod]` `panic = "abort"` tests without cdylib filename
 # collisions), and as `--crate-type cdylib` via `cargo rustc` in
 # `tantra-ui-web`'s `npm run wasm:build`.

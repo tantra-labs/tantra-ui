@@ -3,8 +3,7 @@ resolver = "2"
 members = [
   "crates/tantra-ui-core",
   "crates/tantra-ui-wasm",
-  "crates/tantra-cli",
-  "crates/tantra-tui",
+  "crates/tantra-app",
 ]
 
 [workspace.package]
@@ -42,15 +41,14 @@ tantra-runtime-api = { path = "../tantra-runtime/crates/tantra-runtime-api" }
 tantra-runtime-server = { path = "../tantra-runtime/crates/tantra-runtime-server" }
 tantra-ui-core = { path = "crates/tantra-ui-core" }
 tantra-ui-wasm = { path = "crates/tantra-ui-wasm" }
-tantra-tui = { path = "crates/tantra-tui" }
-tantra-cli = { path = "crates/tantra-cli" }
+tantra-app = { path = "crates/tantra-app" }
 
 # External dependencies
 #
 # WASM-portability contract (migration-guide.md §2): the WASM crates
 # (`tantra-ui-core`, `tantra-ui-wasm`) must NEVER depend on `tokio`,
 # `ratatui`, or `crossterm`. Async/native runtime deps are isolated to
-# `tantra-tui` and `tantra-cli`.
+# `tantra-app` (CLI + TUI).
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "1"

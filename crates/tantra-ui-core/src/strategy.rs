@@ -547,7 +547,7 @@ pub enum StrategySourceError {
 
 /// Port: a provider of strategy descriptors (sync, I/O-free in core).
 ///
-/// Hosts implement it over their own storage (filesystem in `tantra-cli`);
+/// Hosts implement it over their own storage (filesystem in `tantra-app`);
 /// wasm uses [`BuiltinStrategySource`].
 pub trait StrategySource: Send + Sync {
     /// List the strategies this source provides.

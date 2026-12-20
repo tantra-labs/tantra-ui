@@ -7,7 +7,7 @@
 //! `rust_decimal::Decimal` over `tantra-core` wire types. Browser DOM /
 //! `wasm-bindgen` bindings live in [`browser_bindings`] and [`charts`] behind
 //! the optional `browser` Cargo feature (`cdylib` target), keeping native
-//! consumers (`tantra-cli`, native tests) free of JS/DOM dependencies.
+//! consumers (`tantra-app`, native tests) free of JS/DOM dependencies.
 //!
 //! Contracts:
 //! - **WASM-safe**: no `tokio`, no filesystem, no OS threads.

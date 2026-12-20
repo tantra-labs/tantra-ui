@@ -8,8 +8,7 @@ Trader and quantitative workstation interfaces across terminal and browser.
 
 - `tantra-ui-core` — Common UI state, theme definitions, chart primitives, syntax highlighting (`highlight`), and view models (`wasm32`-clean)
 - `tantra-ui-wasm` — WASM bridge bindings for browser workstation integration
-- `tantra-tui` — Ratatui-based terminal dashboard with interactive LLM Agent chat & studio tabs
-- `tantra-cli` — Command line interface (`tantra` CLI) with one-shot ask, interactive chat, backtest, and `serve`
+- `tantra-app` — the `tantra` binary: command line interface (one-shot ask, interactive chat, backtest, `serve`) plus the Ratatui terminal dashboard (`tui` module) with LLM Agent chat & studio tabs
 
 ## LLM provider config (CLI & TUI)
 

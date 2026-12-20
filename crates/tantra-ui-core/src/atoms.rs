@@ -2,7 +2,7 @@
 //!
 //! These are plain data structs describing *what* to render (label, tone,
 //! alignment, spacing) — never *how* to render it. Renderers in
-//! `tantra-ui-app` (Leptos) and `tantra-tui` (Ratatui) translate them into
+//! `tantra-ui-app` (Leptos) and `tantra-app` (tui) (Ratatui) translate them into
 //! concrete widgets.
 
 use rust_decimal::Decimal;
