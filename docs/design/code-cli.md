@@ -2,7 +2,7 @@
 
 Native (`clap`, `tokio`). Deps include `clap`, `toml`, `tokio`, `futures`, `async-trait`, the
 `tantra-agent-*` LLM/tool crates, and — for `Serve`/`Jobs` — `tantra-runtime-jobs`,
-`tantra-runtime-api`, and `tantra-runtime-api-rest` (native binaries only; never leak into WASM).
+`tantra-runtime-api`, and `tantra-runtime-server` (native binaries only; never leak into WASM).
 
 ## Modules
 
@@ -22,7 +22,7 @@ Native (`clap`, `tokio`). Deps include `clap`, `toml`, `tokio`, `futures`, `asyn
 calls), `Chat` (interactive LLM REPL), `Scan` (parses → `apply_scan` over fixture universe),
 `Jobs` (real `JobsRuntime`), `Verify` (static lookahead/leakage line scanner, exit codes 0/1/2),
 `Strategy` (discover/run_backtest/tune/generate_suggestion), `Serve` (boots
-`tantra_runtime_api_rest` and blocks).
+`tantra_runtime_server` and blocks).
 
 **Stubbed / canned**: `Memory`, `Plugin`, `Skills`, `Mcp`, `Doctor`, `Purge`, `Health` return
 hardcoded string reports (e.g. `run_health` prints a canned healthy line). `Doctor --fix` and

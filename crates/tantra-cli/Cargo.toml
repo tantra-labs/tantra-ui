@@ -29,7 +29,7 @@ tantra-agent-llm.workspace = true
 tantra-agent-chat-tools.workspace = true
 tantra-agent-mcp = { path = "../../../tantra-agent/crates/tantra-agent-mcp" }
 tantra-runtime-engine.workspace = true
-tantra-runtime-api-rest.workspace = true
+tantra-runtime-server.workspace = true
 tantra-runtime-api = { workspace = true, features = ["client-blocking"] }
 tokio = { workspace = true, features = ["full"] }
 futures.workspace = true

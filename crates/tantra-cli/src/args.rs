@@ -235,7 +235,7 @@ pub struct ScanArgs {
     pub as_of: Option<String>,
 }
 
-/// Arguments for `tantra serve`: boots `tantra-runtime-api-rest` as a standalone HTTP server
+/// Arguments for `tantra serve`: boots `tantra-runtime-server` as a standalone HTTP server
 /// (market data, orders, `/profile` persistent-store routes) until `Ctrl-C`/`SIGTERM`.
 #[derive(Debug, Clone, PartialEq, Eq, Args)]
 pub struct ServeArgs {
@@ -502,7 +502,7 @@ pub enum Command {
     Chat(ChatArgs),
     /// Run a screener scan.
     Scan(ScanArgs),
-    /// Boot the `tantra-runtime-api-rest` HTTP server.
+    /// Boot the `tantra-runtime-server` HTTP server.
     Serve(ServeArgs),
     /// Manage autonomous scheduled jobs and approvals.
     Jobs(JobsArgs),
@@ -754,7 +754,7 @@ pub enum CliCommand {
         #[arg(long)]
         as_of: Option<String>,
     },
-    /// Boot the `tantra-runtime-api-rest` HTTP server.
+    /// Boot the `tantra-runtime-server` HTTP server.
     Serve {
         /// Market data directory (a `catalog/` tree or flat `SYMBOL.EXCHANGE.parquet` files).
         data_dir: PathBuf,

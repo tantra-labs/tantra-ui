@@ -3,7 +3,7 @@
 //! Parses the CLI query into a canonical [`tantra_core::screener::ScreenerScanRequest`].
 //! Two evaluation paths:
 //! - **Live** (`tantra scan --server <url>`): `GET /api/v2/screener/scans` on a running
-//!   `tantra-runtime-api-rest` server (T10.4, gap `ui 0006`).
+//!   `tantra-runtime-server` server (T10.4, gap `ui 0006`).
 //! - **Offline fixture fallback** (no `--server`): the in-memory fixture universe
 //!   below, evaluated through [`tantra_ui_api_wasm::screener::apply_scan`].
 
@@ -25,7 +25,7 @@ use crate::runner::{CliError, CommandOutcome};
 
 /// Fixture universe of NSE instruments with scalar metrics.
 ///
-/// Mirrors the shape of a `tantra_runtime_api_rest` screener response row
+/// Mirrors the shape of a `tantra_runtime_server` screener response row
 /// (`instrument` + metric name → `Decimal`). Kept `Decimal`-only: zero floats.
 /// `pub` so integration tests can assert against a known universe.
 /// // offline fixture universe — live path is `tantra scan --server`; gap ui 0006

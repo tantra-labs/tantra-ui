@@ -37,7 +37,7 @@ tantra-agent-llm = { path = "../tantra-agent/crates/tantra-agent-llm" }
 # the WASM modules (see migration-guide.md §2).
 tantra-runtime-engine = { path = "../tantra-runtime/crates/tantra-runtime-engine" }
 tantra-runtime-api = { path = "../tantra-runtime/crates/tantra-runtime-api" }
-tantra-runtime-api-rest = { path = "../tantra-runtime/crates/tantra-runtime-api-rest" }
+tantra-runtime-server = { path = "../tantra-runtime/crates/tantra-runtime-server" }
 tantra-ui-core = { path = "crates/tantra-ui-core" }
 tantra-ui-api-wasm = { path = "crates/tantra-ui-api-wasm" }
 tantra-tui = { path = "crates/tantra-tui" }

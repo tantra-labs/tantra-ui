@@ -11,7 +11,7 @@
 //! build the same `tantra_ui_charts` geometry (`LevelLine`, `ZoneBand`,
 //! `SignalMarker`, `StopLine`) the workstation canvas would draw, seeded from
 //! the [`ee_seed_level_map`] / [`ee_seed_signals`] /
-//! [`ee_seed_positions`] fixtures until the upstream `tantra-runtime-api-rest`
+//! [`ee_seed_positions`] fixtures until the upstream `tantra-runtime-server`
 //! endpoints (`GET /level-map/{date}`, `GET /signals/{date}`) exist (plan
 //! 0006 §2 — surfaces render an honest `unavailable` note meanwhile).
 //!

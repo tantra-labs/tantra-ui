@@ -3,7 +3,7 @@
 //!
 //! [`StudioEeFeature`] holds the seeded `LevelMap` / signals / position
 //! intents the Studio renders plus an honest `unavailable` note citing the
-//! upstream data gaps until `tantra-runtime-api-rest` exposes
+//! upstream data gaps until `tantra-runtime-server` exposes
 //! `GET /level-map/{date}` / `GET /signals/{date}` (plan 0006 §2).
 //!
 //! The pure geometry/view-model helpers (`studio_ee_lines`, `studio_ee_bands`,
@@ -49,7 +49,7 @@ impl Default for StudioEeFeature {
 
 impl StudioEeFeature {
     /// The upstream data-gap note rendered by every surface until the
-    /// `tantra-runtime-api-rest` level-map / signals endpoints exist.
+    /// `tantra-runtime-server` level-map / signals endpoints exist.
     pub const UNAVAILABLE_NOTE: &'static str = "EE+ live level-map and signals are unavailable: \
         the REST endpoints (`GET /level-map/{date}`, `GET /signals/{date}`) are not wired yet \
         (ui plan 0006 §2). Showing the seeded day's data once available.";

@@ -66,11 +66,11 @@ pub fn boot_runtime_with_daily_bars(
     days: usize,
 ) -> std::net::SocketAddr {
     use chrono::Datelike;
-    use tantra_runtime_api_rest::market_feed::wire::{
+    use tantra_runtime_server::market_feed::wire::{
         BarAggregation, BarSpecification, PriceType, UnixNanos,
     };
-    use tantra_runtime_api_rest::market_feed::{ColumnarSliceBuilder, Dataset, DatasetReader};
-    use tantra_runtime_api_rest::{AppState, api_router_with};
+    use tantra_runtime_server::market_feed::{ColumnarSliceBuilder, Dataset, DatasetReader};
+    use tantra_runtime_server::{AppState, api_router_with};
 
     // Collect the last `days` weekdays ending today, oldest first.
     let mut dates = Vec::with_capacity(days);

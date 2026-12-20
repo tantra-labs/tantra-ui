@@ -8,7 +8,7 @@
 //! - [`tantra_runtime_engine::jobs::BoundedWorkerPool`] is the bounded execution
 //!   pool (HTTP 429 backpressure, panic isolation).
 //! - [`tantra_runtime_api::RunIdGenerator`] mints the 26-char Crockford
-//!   Base32 monotonic run ids and [`tantra_runtime_api_rest::FileJournalWriter`]
+//!   Base32 monotonic run ids and [`tantra_runtime_server::FileJournalWriter`]
 //!   maintains the per-run journal directory
 //!   (`~/.tantra/journals/<run_id>/{manifest.json,events.ndjson,trades.json,metrics.json}`).
 //!
@@ -28,7 +28,7 @@ use std::time::{Duration, Instant};
 use chrono::{DateTime, Utc};
 use rust_decimal::Decimal;
 use tantra_runtime_api::{ErrorCode, ErrorDetail, RunEvent, RunId, RunIdGenerator, RunStatus};
-use tantra_runtime_api_rest::{FileJournalWriter, recover_interrupted_runs};
+use tantra_runtime_server::{FileJournalWriter, recover_interrupted_runs};
 use tantra_runtime_engine::jobs::{
     ApprovalPolicy, BoundedWorkerPool, BudgetUsage, CronSchedule, FileJobRegistry, JobBudgets,
     JobSpec, JobStatus, MissedPolicy, PoolError, RegistryError, WorkerPoolConfig,

@@ -661,12 +661,12 @@ fn run_scan(args: &ScanArgs) -> Result<CommandOutcome, CliError> {
     scan::run_scan_args(args)
 }
 
-/// Boots `tantra-runtime-api-rest` and blocks until `Ctrl-C`/`SIGTERM`.
+/// Boots `tantra-runtime-server` and blocks until `Ctrl-C`/`SIGTERM`.
 ///
 /// `run_server_blocking` prints `listening on http://<addr>` itself once bound and performs its
 /// own graceful shutdown; this just builds the `ServeConfig` from CLI args and maps the result.
 fn run_serve(args: &ServeArgs) -> Result<CommandOutcome, CliError> {
-    let mut config = tantra_runtime_api_rest::ServeConfig::new(args.data_dir.clone());
+    let mut config = tantra_runtime_server::ServeConfig::new(args.data_dir.clone());
     config.addr = args.addr;
     config.cors_origins = args.cors_origin.clone();
     if let Some(dir) = &args.profiles_dir {
@@ -681,7 +681,7 @@ fn run_serve(args: &ServeArgs) -> Result<CommandOutcome, CliError> {
     config.auth.tokens_file = args.tokens_file.clone();
     config.allow_insecure_bind = args.allow_insecure_bind;
 
-    tantra_runtime_api_rest::bootstrap::run_server_blocking(&config)
+    tantra_runtime_server::bootstrap::run_server_blocking(&config)
         .map_err(|e| CliError::Execution(e.to_string()))?;
     Ok(CommandOutcome::ServeSuccess(
         "tantra: server shut down cleanly".to_string(),
@@ -1814,7 +1814,7 @@ pub fn run_health_with_home(home: &Path) -> Result<CommandOutcome, CliError> {
          tui       ready (ratatui 7-tab workstation)\n\
          ask/chat  wired (OpenAI-compatible providers from tantra.jsonc)\n\
          scan      wired (canonical screener evaluator; live `tantra scan --server <url>`)\n\
-         serve     wired (tantra-runtime-api-rest, incl. GET /api/v2/screener/scans)\n\
+         serve     wired (tantra-runtime-server, incl. GET /api/v2/screener/scans)\n\
          jobs      wired (FileJobRegistry + journal)\n\
          memory    {memory_notes} note(s) at {home_disp}/memory\n\
          plugin    {plugin_count} disk plugin(s) at {home_disp}/plugins\n\

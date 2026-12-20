@@ -30,7 +30,7 @@ The file-by-file mapping is in [`code-migration-map.md`](code-migration-map.md).
 | Gap 0002 — Job `trades.json` wrote aggregates only | Closed — `BacktestReport.trades: Vec<TradeRow>` + per-trade row emission through `simulate_strategy` and `jobs_runtime.rs` |
 | Plan 0004 — Full CLI command reference & interactive TUI slash-command palette | Complete — definitive reference: `docs/reference/cli-and-tui.md` |
 | Plan 0005 — FinceptTerminal's screen inventory vs. tantra-ui's roadmap | Complete — Watchlist, Screener, Backtest, Algos, Portfolio features in `tantra-ui-app` + 7-tab TUI workstation |
-| `tantra serve` added to `tantra-cli` | Complete — `Command::Serve` boots `tantra-runtime-api-rest::bootstrap::run_server_blocking` (`ServeConfig`), smoke-tested over real HTTP (`GET /profile`) |
+| `tantra serve` added to `tantra-cli` | Complete — `Command::Serve` boots `tantra-runtime-server::bootstrap::run_server_blocking` (`ServeConfig`), smoke-tested over real HTTP (`GET /profile`) |
 | Docs: former `docs/roadmap/` dismantled into `design/` / `gaps/` / `plans/` | Complete (this change) |
 
 ## Verification (docs batch)

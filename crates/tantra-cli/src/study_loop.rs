@@ -2,7 +2,7 @@
 //!
 //! Two execution paths:
 //! - **Live (`--server <url>`)**: Calls `POST /api/v2/studies/strategy-loop/{evaluate,sweep,recommend-hedge}`
-//!   against a running `tantra serve` (`tantra-runtime-api-rest`) instance.
+//!   against a running `tantra serve` (`tantra-runtime-server`) instance.
 //! - **Offline fallback (no `--server`)**: Runs [`evaluate_offline_strategy_loop`] over
 //!   deterministic `Decimal` multi-asset fixtures (explicitly labeled `"offline_seeded_fixture"`).
 //!

@@ -32,7 +32,7 @@ use serde::{Deserialize, Serialize};
 /// Source label for deterministic seeded offline fixture evaluations.
 pub const OFFLINE_SEEDED_FIXTURE_SOURCE: &str = "offline_seeded_fixture";
 
-/// Source label for live `tantra-runtime-api-rest` evaluations.
+/// Source label for live `tantra-runtime-server` evaluations.
 pub const LIVE_RUNTIME_API_SOURCE: &str = "live_runtime_api";
 
 fn d(v: i64, scale: u32) -> Decimal {

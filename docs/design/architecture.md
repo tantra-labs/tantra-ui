@@ -40,7 +40,7 @@ only ones that pull the async stack.
 
 ```
 tantra-cli / tantra-tui        (native: tokio, ratatui, crossterm, clap, tantra-agent-*,
-                                tantra-runtime-{jobs,api,api-rest} — binaries only)
+                                tantra-runtime-{jobs,api,server} — binaries only)
         │
         └──────► tantra-highlight (zero-I/O, std only)
         │

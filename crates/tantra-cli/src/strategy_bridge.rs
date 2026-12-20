@@ -20,7 +20,7 @@ pub use tantra_ui_core::strategy::{MarketBar, StrategyBridge, TradeSuggestion};
 
 use crate::jobs_runtime::{error_detail_value, mint_run_id};
 use tantra_runtime_api::{RunEvent, RunStatus};
-use tantra_runtime_api_rest::FileJournalWriter;
+use tantra_runtime_server::FileJournalWriter;
 
 /// Source of daily bars for strategy tools (seam so tests need no runtime).
 #[async_trait]

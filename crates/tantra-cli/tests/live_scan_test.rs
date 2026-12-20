@@ -1,9 +1,9 @@
 //! Live `GET /api/v2/screener/scans` path for `tantra scan --server` (T10.4, gap ui 0006).
 //!
-//! Boots a real `tantra-runtime-api-rest` router over an in-memory daily-bar
+//! Boots a real `tantra-runtime-server` router over an in-memory daily-bar
 //! dataset on an ephemeral TCP port and drives the sync `live_scan` entry point
 //! (`reqwest::blocking`) against it. The dataset/router construction mirrors
-//! `tantra-runtime/crates/tantra-runtime-api-rest/tests/screener.rs`.
+//! `tantra-runtime/crates/tantra-runtime-server/tests/screener.rs`.
 //!
 //! The bar fixture is `f64` because `ColumnarSliceBuilder::push` takes f64 for
 //! the wire format (same as the reference runtime test); the CLI's canonical
@@ -15,18 +15,18 @@ use tantra_cli::runner::CliError;
 use tantra_cli::scan::{live_scan, parse_query, run_scan_args, to_server_filters};
 use tantra_core::screener::ScreenerScanRequest;
 use tantra_core::{Exchange, InstrumentId};
-use tantra_runtime_api_rest::market_feed::wire::{
+use tantra_runtime_server::market_feed::wire::{
     BarAggregation, BarSpecification, PriceType, UnixNanos,
 };
-use tantra_runtime_api_rest::market_feed::{ColumnarSliceBuilder, Dataset, DatasetReader};
-use tantra_runtime_api_rest::{AppState, api_router_with};
+use tantra_runtime_server::market_feed::{ColumnarSliceBuilder, Dataset, DatasetReader};
+use tantra_runtime_server::{AppState, api_router_with};
 
 const DAY: u64 = 86_400_000_000_000;
 /// 2024-01-01T00:00:00Z.
 const T0: u64 = 1_704_067_200_000_000_000;
 
 /// One 20-bar daily slice per symbol (deterministic, no wall clock).
-fn daily(symbol: &str, closes: &[f64]) -> tantra_runtime_api_rest::market_feed::ColumnarSlice {
+fn daily(symbol: &str, closes: &[f64]) -> tantra_runtime_server::market_feed::ColumnarSlice {
     let spec = BarSpecification::new(1, BarAggregation::Day, PriceType::Last);
     let mut builder =
         ColumnarSliceBuilder::new(InstrumentId::try_new(Exchange::Nse, symbol).unwrap(), spec);

@@ -7,11 +7,11 @@ use tantra_cli::args::Cli;
 use tantra_cli::runner::{CommandOutcome, run};
 use tantra_cli::{CliArgs, Command, StudyLoopArgs};
 use tantra_core::{Exchange, InstrumentId};
-use tantra_runtime_api_rest::market_feed::wire::{
+use tantra_runtime_server::market_feed::wire::{
     BarAggregation, BarSpecification, PriceType, UnixNanos,
 };
-use tantra_runtime_api_rest::market_feed::{ColumnarSliceBuilder, Dataset, DatasetReader};
-use tantra_runtime_api_rest::{AppState, api_router_with};
+use tantra_runtime_server::market_feed::{ColumnarSliceBuilder, Dataset, DatasetReader};
+use tantra_runtime_server::{AppState, api_router_with};
 use tantra_ui_core::charts::scene::OverlayScene;
 use tantra_ui_core::{LIVE_RUNTIME_API_SOURCE, OFFLINE_SEEDED_FIXTURE_SOURCE};
 
@@ -125,7 +125,7 @@ fn build_synthetic_daily_slice(
     exchange: Exchange,
     symbol: &str,
     days: usize,
-) -> tantra_runtime_api_rest::market_feed::ColumnarSlice {
+) -> tantra_runtime_server::market_feed::ColumnarSlice {
     let spec = BarSpecification::new(1, BarAggregation::Day, PriceType::Last);
     let mut builder =
         ColumnarSliceBuilder::new(InstrumentId::try_new(exchange, symbol).unwrap(), spec);
