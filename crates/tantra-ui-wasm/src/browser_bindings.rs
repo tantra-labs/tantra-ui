@@ -193,6 +193,16 @@ pub fn round_trip_fees_js(
     serde_json::to_string(&fees).map_err(|e| JsValue::from_str(&e.to_string()))
 }
 
+/// JS-facing canonical position sizing (`tantra_core::calculate_position_size`).
+/// `request_json` is a serialized `PositionSizingRequest`; returns the
+/// serialized `PositionSizingResult` (gap 0012).
+#[wasm_bindgen(js_name = positionSize)]
+pub fn position_size_js(request_json: &str) -> Result<String, JsValue> {
+    let json =
+        costs::position_size_json(request_json).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    Ok(json)
+}
+
 fn parse_dec(s: &str) -> Result<Decimal, JsValue> {
     Decimal::from_str(s).map_err(|e| JsValue::from_str(&format!("invalid decimal {s:?}: {e}")))
 }

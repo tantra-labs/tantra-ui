@@ -199,3 +199,12 @@ pub fn round_trip_fees_str(
         .map_err(|e| FeeInputError::Schedule(e.to_string()))?;
     Ok(RoundTripFees::from_breakdown(&breakdown))
 }
+
+/// JSON wrapper over [`position_size`] for the JS boundary: parses a
+/// `PositionSizingRequest`, returns the serialized `PositionSizingResult`.
+pub fn position_size_json(request_json: &str) -> ApiResult<String> {
+    let req: PositionSizingRequest = serde_json::from_str(request_json)
+        .map_err(|e| ApiError::InvalidArgument(format!("invalid sizing request: {e}")))?;
+    let res = position_size(&req)?;
+    serde_json::to_string(&res).map_err(|e| ApiError::InvalidArgument(e.to_string()))
+}

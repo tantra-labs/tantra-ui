@@ -60,7 +60,7 @@ pub use charts::{
 };
 pub use costs::{
     FEE_SCHEDULE_ID, FeeInputError, RoundTripFees, order_fees, order_fees_str, position_size,
-    round_trip_fees, round_trip_fees_str,
+    position_size_json, round_trip_fees, round_trip_fees_str,
 };
 pub use indicators::{adx, atr, bollinger, ema, macd, rsi, sma, stochastic};
 pub use margin::margin_required;

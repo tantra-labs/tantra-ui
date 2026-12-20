@@ -9,8 +9,8 @@ use tantra_core::{
 };
 use tantra_market_compute::finance::india::costs::IndiaFeeSchedule;
 use tantra_ui_wasm::{
-    FEE_SCHEDULE_ID, FeeInputError, order_fees, order_fees_str, position_size, round_trip_fees,
-    round_trip_fees_str,
+    FEE_SCHEDULE_ID, FeeInputError, order_fees, order_fees_str, position_size, position_size_json,
+    round_trip_fees, round_trip_fees_str,
 };
 
 fn dec(n: i64) -> Decimal {
@@ -232,4 +232,13 @@ fn bad_side_is_error() {
         e,
         FeeInputError::InvalidEnum { field: "side", .. }
     ));
+}
+
+#[test]
+fn position_size_json_round_trips_and_rejects_garbage() {
+    let req = serde_json::to_string(&sizing_req(24000, 23800)).unwrap();
+    let out = position_size_json(&req).unwrap();
+    let res: tantra_core::PositionSizingResult = serde_json::from_str(&out).unwrap();
+    assert_eq!(res, position_size(&sizing_req(24000, 23800)).unwrap());
+    assert!(position_size_json("{").is_err());
 }
