@@ -771,6 +771,7 @@ pub fn run_serve_with_home(args: &ServeArgs, home: &Path) -> Result<CommandOutco
     config.runs.profiles_dir = dirs.profiles;
     config.runs.portfolios_dir = dirs.portfolios;
     config.runs.journals_dir = dirs.journals;
+    config.orders.approval_queue_size = args.approval_queue.map(usize::from);
     config.auth.tokens_file = args.tokens_file.clone();
     config.allow_insecure_bind = args.allow_insecure_bind;
 

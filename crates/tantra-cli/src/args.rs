@@ -256,6 +256,10 @@ pub struct ServeArgs {
     /// Directory holding one sub-directory per backtest run. Default `<TANTRA_HOME>/state/journals` (absolute).
     #[arg(long)]
     pub journals_dir: Option<PathBuf>,
+    /// Hold every order placement in an operator approval queue of this size (1..=10000); off when absent.
+    /// Enables the web "Stage basket for approval" flow; note it holds ALL placements, not just baskets.
+    #[arg(long, value_parser = clap::value_parser!(u16).range(1..=10000))]
+    pub approval_queue: Option<u16>,
     /// Bearer-token file (TOML); enables auth when set. Omit to run with auth off.
     #[arg(long)]
     pub tokens_file: Option<PathBuf>,
@@ -773,6 +777,9 @@ pub enum CliCommand {
         /// Directory holding one sub-directory per backtest run. Default `<TANTRA_HOME>/state/journals` (absolute).
         #[arg(long)]
         journals_dir: Option<PathBuf>,
+        /// Hold every order placement in an operator approval queue of this size (1..=10000); off when absent.
+        #[arg(long, value_parser = clap::value_parser!(u16).range(1..=10000))]
+        approval_queue: Option<u16>,
         /// Bearer-token file (TOML); enables auth when set. Omit to run with auth off.
         #[arg(long)]
         tokens_file: Option<PathBuf>,
@@ -1248,6 +1255,7 @@ impl From<Cli> for CliArgs {
                 profiles_dir,
                 portfolios_dir,
                 journals_dir,
+                approval_queue,
                 tokens_file,
                 allow_insecure_bind,
             }) => Command::Serve(ServeArgs {
@@ -1257,6 +1265,7 @@ impl From<Cli> for CliArgs {
                 profiles_dir,
                 portfolios_dir,
                 journals_dir,
+                approval_queue,
                 tokens_file,
                 allow_insecure_bind,
             }),

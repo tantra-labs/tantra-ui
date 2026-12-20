@@ -18,6 +18,7 @@ fn serve_args() -> ServeArgs {
         profiles_dir: None,
         portfolios_dir: None,
         journals_dir: None,
+        approval_queue: None,
         tokens_file: None,
         allow_insecure_bind: false,
     }
