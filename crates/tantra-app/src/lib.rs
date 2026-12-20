@@ -17,6 +17,7 @@
 //! - `purge`: cache and temporary artifact purge.
 
 pub mod args;
+pub mod ask_acp;
 pub mod backtest_gen;
 pub mod block_render;
 pub mod dossier;

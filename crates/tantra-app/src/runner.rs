@@ -20,7 +20,7 @@ use crate::args::{
 };
 use crate::jobs_runtime::{AddRequest, JobsRuntime, short_id, summarize_receipt};
 use crate::scan;
-use crate::strategy_bridge::{self, StrategyBridge, StrategyBridgeRunner};
+use crate::strategy_bridge::{self, StrategyBridge};
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
 
@@ -419,7 +419,7 @@ fn run_ask(
         }
     }
 
-    let provider = provider.ok_or_else(|| CliError::NotWired("no LLM configured — add a provider to tantra.jsonc (see tantra-agent/docs/design/provider-config.md) or pass --config".to_string()))?;
+    let conn = crate::ask_acp::select_connection(cli, provider)?;
 
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -427,28 +427,21 @@ fn run_ask(
         .map_err(|e| CliError::Execution(format!("failed to initialize tokio: {e}")))?;
 
     rt.block_on(async {
+        // Non-interactive: tool calls are not auto-approved.
+        let approve = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let (client, mut events) = crate::ask_acp::connect(&conn, approve)
+            .await
+            .map_err(|e| CliError::Execution(format!("ACP connect error: {e}")))?;
+        let model_name = client.model().to_string();
+
         // Quantcept convention: chatter / progress to stderr
         if !cli.quiet && args.format == OutputFormat::Text {
-            eprintln!(
-                "🧠 Tantra Agent initializing ({}) ...",
-                provider.model_name()
-            );
+            eprintln!("🧠 Tantra Agent initializing ({model_name}) ...");
             if let Some(ref p) = args.persona {
                 eprintln!("🎭 Persona: {p}");
             }
             eprintln!("⚡ Question: {prompt}\n");
         }
-
-        let temp_decimal = cli
-            .temperature
-            .and_then(|t| rust_decimal::Decimal::try_from(t).ok());
-
-        let strategy_tools = tantra_agent_chat_tools::catalog::create_strategy_tools(Some(
-            Arc::new(StrategyBridgeRunner::default()),
-        ))
-        .into_iter()
-        .map(|t| t.spec().clone())
-        .collect::<Vec<_>>();
 
         // Tool-calling workflow: detect if prompt requests strategy selection, backtesting, tuning, 2R, or trap analysis
         let lower_prompt = prompt.to_lowercase();
@@ -591,33 +584,17 @@ Provide a concise, quantitative institutional synthesis covering:
                 (prompt.to_string(), None, None, None)
             };
 
-        let system_prompt = args.persona.as_ref().map(|p| {
-            format!(
-                "You are the Tantra {p} agent. Analyze Indian equity markets, microstructure, and risk strictly from this perspective."
-            )
-        });
-
-        let request = ChatRequest {
-            messages: vec![ChatMessage::user(final_prompt)],
-            system_prompt,
-            tools: strategy_tools,
-            temperature: temp_decimal,
-            max_tokens: None,
-        };
-
-        let mut stream = provider
-            .chat_stream(&request)
+        let final_prompt =
+            crate::ask_acp::persona_prompt(args.persona.as_deref(), &final_prompt);
+        client
+            .prompt(final_prompt)
             .await
-            .map_err(|e| CliError::Execution(format!("LLM inference error: {e}")))?;
+            .map_err(|e| CliError::Execution(format!("ACP prompt error: {e}")))?;
 
-        use futures::StreamExt;
         let mut full_answer = String::new();
-
-        while let Some(event_res) = stream.next().await {
-            let event =
-                event_res.map_err(|e| CliError::Execution(format!("LLM stream error: {e}")))?;
+        while let Some(event) = events.recv().await {
             match event {
-                ChatStreamEvent::TextDelta { text } => {
+                tantra_agent_acp::ClientEvent::Text(text) => {
                     if args.format == OutputFormat::Text {
                         print!("{text}");
                         io::stdout()
@@ -626,7 +603,10 @@ Provide a concise, quantitative institutional synthesis covering:
                     }
                     full_answer.push_str(&text);
                 }
-                ChatStreamEvent::MessageEnd { .. } => break,
+                tantra_agent_acp::ClientEvent::TurnEnded(_) => break,
+                tantra_agent_acp::ClientEvent::Error(e) => {
+                    return Err(CliError::Execution(format!("agent error: {e}")));
+                }
                 _ => {}
             }
         }
@@ -643,7 +623,7 @@ Provide a concise, quantitative institutional synthesis covering:
                 "persona": args.persona,
                 "mode": args.mode,
                 "timeout_min": args.timeout_min,
-                "model": provider.model_name()
+                "model": model_name
             });
             println!("{}", serde_json::to_string_pretty(&json_out).unwrap_or_default());
         }
