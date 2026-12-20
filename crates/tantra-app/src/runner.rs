@@ -35,6 +35,8 @@ pub enum CliError {
     VerificationFailed(String),
     /// Execution error (exit code 1).
     Execution(String),
+    /// The command needs a cargo feature this binary was built without.
+    FeatureDisabled(&'static str),
 }
 
 impl fmt::Display for CliError {
@@ -44,6 +46,9 @@ impl fmt::Display for CliError {
             Self::MissingFile(err) => write!(f, "file error: {err}"),
             Self::VerificationFailed(err) => write!(f, "verification failed: {err}"),
             Self::Execution(err) => write!(f, "{err}"),
+            Self::FeatureDisabled(feat) => {
+                write!(f, "built without the `{feat}` feature")
+            }
         }
     }
 }
@@ -302,7 +307,7 @@ pub fn resolve_cli_runtime(server: Option<&str>) -> Option<(String, Option<Strin
     match server {
         Some(s) => {
             let token = cfg.and_then(|c| {
-                (crate::tui::market_feed::base_of(&c.url) == crate::tui::market_feed::base_of(s))
+                (crate::market_feed::base_of(&c.url) == crate::market_feed::base_of(s))
                     .then_some(c.token)
                     .flatten()
             });
@@ -324,7 +329,16 @@ pub fn run_with_provider(
     provider: Option<Arc<dyn LlmProvider>>,
 ) -> Result<CommandOutcome, CliError> {
     match &cli.command {
-        Command::Tui { .. } => Ok(CommandOutcome::LaunchedTui),
+        Command::Tui { .. } => {
+            #[cfg(feature = "tui")]
+            {
+                Ok(CommandOutcome::LaunchedTui)
+            }
+            #[cfg(not(feature = "tui"))]
+            {
+                Err(CliError::FeatureDisabled("tui"))
+            }
+        }
         Command::Ask(args) => run_ask(args, cli, provider),
         Command::Chat(args) => run_chat(args, cli, provider),
         Command::Scan(args) => run_scan(args),
@@ -759,10 +773,17 @@ pub fn prepare_serve_state(args: &ServeArgs, home: &Path) -> Result<ServeStateDi
 /// `run_server_blocking` prints `listening on http://<addr>` itself once bound and performs its
 /// own graceful shutdown; this just builds the `ServeConfig` from CLI args and maps the result.
 fn run_serve(args: &ServeArgs) -> Result<CommandOutcome, CliError> {
+    #[cfg(not(feature = "serve"))]
+    {
+        let _ = args;
+        Err(CliError::FeatureDisabled("serve"))
+    }
+    #[cfg(feature = "serve")]
     run_serve_with_home(args, &tantra_home_dir()?)
 }
 
 /// Prepares serve state under an explicit home (creating the directories) and boots the server.
+#[cfg(feature = "serve")]
 pub fn run_serve_with_home(args: &ServeArgs, home: &Path) -> Result<CommandOutcome, CliError> {
     let dirs = prepare_serve_state(args, home)?;
     let mut config = tantra_runtime_server::ServeConfig::new(args.data_dir.clone());

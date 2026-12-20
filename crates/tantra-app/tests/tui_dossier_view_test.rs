@@ -1,4 +1,5 @@
 //! Dossier payoff chart and verification-seal rendering (gap 0012 item 3).
+#![cfg(feature = "tui")]
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

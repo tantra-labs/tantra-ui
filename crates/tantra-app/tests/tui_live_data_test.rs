@@ -3,6 +3,7 @@
 //! Canonical `ClientEvent`s are folded through `LiveData::apply_event` and
 //! the resulting rows/summaries are asserted. Every price / quantity / pnl
 //! value uses exact `rust_decimal::Decimal` arithmetic — no floats.
+#![cfg(feature = "tui")]
 
 use std::collections::BTreeMap;
 use std::str::FromStr;

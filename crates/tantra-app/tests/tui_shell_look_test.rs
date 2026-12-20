@@ -1,4 +1,5 @@
 //! Trading-R1 style shell look tests.
+#![cfg(feature = "tui")]
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

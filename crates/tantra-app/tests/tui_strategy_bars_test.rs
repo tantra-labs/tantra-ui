@@ -1,4 +1,5 @@
 //! Strategy run/tune/suggest use real runtime bars (ui gap 0008 part B).
+#![cfg(feature = "tui")]
 
 use rust_decimal::Decimal;
 use tantra_app::tui::TuiApp;

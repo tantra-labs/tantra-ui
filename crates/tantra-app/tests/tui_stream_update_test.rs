@@ -1,4 +1,5 @@
 //! Tests for `TuiApp::apply_stream_update` and analysis wiring.
+#![cfg(feature = "tui")]
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use tantra_agent_core::DisplayBlock;

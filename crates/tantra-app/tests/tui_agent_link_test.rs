@@ -1,4 +1,5 @@
 //! ACP link: event mapping, embedded host, end-to-end embedded turn, `/model`.
+#![cfg(feature = "tui")]
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;

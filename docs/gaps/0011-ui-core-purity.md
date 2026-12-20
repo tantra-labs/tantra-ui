@@ -1,6 +1,6 @@
 # 0011 — `tantra-ui-core` is not pure: filesystem, wall clock, floats, CWD paths
 
-**Status**: open (narrowed 2026-12-20: exact Decimal capital parsing, `StrategySource` port + `FsStrategySource` in tantra-cli, no `std::fs`/cfg gates in ui-core, Decimal Sharpe, DSR f64 isolated in `float_metrics` carve-out, wasm32 check green. Remaining: (a) `TuiApp::new()` uses builtin-only `discover_strategies()` so the TUI no longer lists TOML-manifest strategies: inject a `StrategySource` into `TuiApp` (lands naturally with the cli+tui merge, plan 0026 Ph 5); (b) `find_strategy` is builtin-only so manifest-only strategies cannot be run; (c) add a wasm32 CI job for `tantra-ui-core`.)
+**Status**: open (narrowed 2026-12-20: exact Decimal capital parsing, `StrategySource` port + `FsStrategySource` in tantra-cli, no `std::fs`/cfg gates in ui-core, Decimal Sharpe, DSR f64 isolated in `float_metrics` carve-out, wasm32 check green. Remaining: (a) DONE 2026-12-20: `TuiApp::with_strategies` fed by `discover_with_fs` at launch; (b) `find_strategy` is builtin-only so manifest-only strategies cannot be run; (c) add a wasm32 CI job for `tantra-ui-core`.)
 **Filed**: 2026-11-23 — workspace design review (root plan 0021) · **Kind**: design-flaw · **Severity**: medium
 **Plan**: [0011](../plans/0011-design-review-2026-11.md)
 

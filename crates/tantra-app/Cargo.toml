@@ -14,6 +14,13 @@ name = "tantra_app"
 name = "tantra"
 path = "src/main.rs"
 
+[features]
+default = ["tui", "serve"]
+# Ratatui terminal workstation (`tantra` with no subcommand).
+tui = ["dep:ratatui", "dep:crossterm", "dep:tokio-tungstenite"]
+# `tantra serve` (embeds the axum runtime server).
+serve = ["dep:tantra-runtime-server"]
+
 [dependencies]
 tantra-core.workspace = true
 tantra-research.workspace = true
@@ -29,13 +36,13 @@ tantra-agent-llm.workspace = true
 tantra-agent-chat-tools.workspace = true
 tantra-agent-mcp = { path = "../../../tantra-agent/crates/tantra-agent-mcp" }
 tantra-runtime-engine.workspace = true
-tantra-runtime-server.workspace = true
+tantra-runtime-server = { workspace = true, optional = true }
 tantra-runtime-api = { workspace = true, features = ["client", "client-blocking"] }
 tokio = { workspace = true, features = ["full"] }
 futures.workspace = true
-tokio-tungstenite.workspace = true
-ratatui.workspace = true
-crossterm.workspace = true
+tokio-tungstenite = { workspace = true, optional = true }
+ratatui = { workspace = true, optional = true }
+crossterm = { workspace = true, optional = true }
 rust_decimal.workspace = true
 chrono.workspace = true
 uuid.workspace = true

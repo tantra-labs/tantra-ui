@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crate::tui::market_feed::{
+use crate::market_feed::{
     DEFAULT_RUNTIME_BASE, PriceFeed, PriceFeedError, bars_path_id, parse_market_bars,
 };
 use chrono::{DateTime, Duration, Utc};

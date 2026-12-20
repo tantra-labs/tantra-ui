@@ -1,5 +1,6 @@
 //! Deterministic `TestBackend` rendering, interaction & slash-command tests
 //! for `StrategyLab` (`Track T21.4`).
+#![cfg(feature = "tui")]
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

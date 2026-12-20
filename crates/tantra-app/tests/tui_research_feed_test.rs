@@ -1,4 +1,5 @@
 //! Research feed: frame parsing, pane identity and rendering.
+#![cfg(feature = "tui")]
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

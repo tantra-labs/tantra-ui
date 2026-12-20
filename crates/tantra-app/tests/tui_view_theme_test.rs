@@ -1,4 +1,5 @@
 //! View theme tests: data views use the Trading-R1 rounded look and the composer grows.
+#![cfg(feature = "tui")]
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

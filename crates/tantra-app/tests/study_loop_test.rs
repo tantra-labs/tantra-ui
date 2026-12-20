@@ -1,5 +1,6 @@
 //! CLI & live-REST integration tests for `tantra study-loop` and upgraded
 //! `tantra elephant` (`Track T21.4`) across Index, F&O Equity, and Commodity.
+#![cfg(feature = "serve")]
 
 use chrono::{Datelike, NaiveDate};
 use clap::Parser;

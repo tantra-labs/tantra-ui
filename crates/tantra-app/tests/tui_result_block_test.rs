@@ -1,4 +1,5 @@
 //! Integration tests for the `ResultBlockWidget` ratatui widget (plan 0003).
+#![cfg(feature = "tui")]
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

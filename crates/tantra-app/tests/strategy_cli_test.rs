@@ -4,10 +4,9 @@ use chrono::Utc;
 use clap::Parser;
 use common::synthetic_test_bars;
 use rust_decimal::Decimal;
-use tantra_app::args::{
-    Cli, CliArgs, Command, OutputFormat, StrategyArgs, StrategyRunArgs, StrategySuggestArgs,
-    StrategyTuneArgs,
-};
+use tantra_app::args::{Cli, CliArgs, Command, OutputFormat, StrategyArgs, StrategyRunArgs};
+#[cfg(feature = "serve")]
+use tantra_app::args::{StrategySuggestArgs, StrategyTuneArgs};
 use tantra_app::runner::{CliError, CommandOutcome, run};
 use tantra_app::strategy_bridge::StrategyBridge;
 
@@ -186,6 +185,7 @@ fn test_cli_runner_strategy_list() {
     }
 }
 
+#[cfg(feature = "serve")]
 fn nifty_server() -> String {
     let addr =
         common::boot_runtime_with_daily_bars(tantra_core::Exchange::Nse, "NIFTY50-INDEX", 100);
@@ -217,6 +217,7 @@ fn test_cli_runner_strategy_run_reports_unreachable_runtime() {
 }
 
 #[test]
+#[cfg(feature = "serve")]
 fn test_cli_runner_strategy_run() {
     let server = nifty_server();
     let cli = CliArgs {
@@ -242,6 +243,7 @@ fn test_cli_runner_strategy_run() {
 }
 
 #[test]
+#[cfg(feature = "serve")]
 fn test_cli_runner_strategy_tune() {
     let server = nifty_server();
     let cli = CliArgs {
@@ -267,6 +269,7 @@ fn test_cli_runner_strategy_tune() {
 }
 
 #[test]
+#[cfg(feature = "serve")]
 fn test_cli_runner_strategy_suggest_json_and_text() {
     let server = nifty_server();
     // 1. Text format

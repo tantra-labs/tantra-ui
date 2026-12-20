@@ -32,7 +32,7 @@ use tantra_runtime_engine::jobs::{
     ApprovalPolicy, BoundedWorkerPool, BudgetUsage, CronSchedule, FileJobRegistry, JobBudgets,
     JobSpec, JobStatus, MissedPolicy, PoolError, RegistryError, WorkerPoolConfig,
 };
-use tantra_runtime_server::{FileJournalWriter, recover_interrupted_runs};
+use tantra_runtime_engine::runtime::journal::{FileJournalWriter, recover_interrupted_runs};
 use tantra_ui_core::strategy::StrategyBridge;
 
 use crate::runner::CliError;

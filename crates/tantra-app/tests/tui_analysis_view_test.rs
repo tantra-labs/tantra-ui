@@ -1,4 +1,5 @@
 //! Split-screen analysis page rendering tests.
+#![cfg(feature = "tui")]
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

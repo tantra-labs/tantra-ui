@@ -1,4 +1,5 @@
 //! Price card feed: path ids, base URL, body parsing, seeding, rendering, HTTP.
+#![cfg(feature = "tui")]
 
 use std::str::FromStr;
 use std::sync::Arc;

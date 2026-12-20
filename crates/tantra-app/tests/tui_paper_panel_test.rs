@@ -4,6 +4,7 @@
 //! pure `LiveData` fold and assert the rendered paper panel contains the
 //! working orders / fills / depth rows and positions + cash/equity. The
 //! offline fixture fallback renders only when no paper events have arrived.
+#![cfg(feature = "tui")]
 
 use rust_decimal::Decimal;
 use tantra_app::tui::live_data::{LiveData, PAPER_PANEL_FIXTURE, paper_panel_text};

@@ -1,3 +1,4 @@
+#![cfg(feature = "tui")]
 use tantra_app::tui::terminal::{TerminalGuard, install_panic_hook, restore_terminal};
 
 #[test]

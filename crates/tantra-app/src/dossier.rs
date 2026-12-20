@@ -62,12 +62,8 @@ fn resolve(server: Option<&str>) -> (String, Option<String>) {
             let token = resolve_cli_runtime(Some(&base)).and_then(|(_, t)| t);
             (base, token)
         }
-        None => resolve_cli_runtime(None).unwrap_or_else(|| {
-            (
-                crate::tui::market_feed::DEFAULT_RUNTIME_BASE.to_string(),
-                None,
-            )
-        }),
+        None => resolve_cli_runtime(None)
+            .unwrap_or_else(|| (crate::market_feed::DEFAULT_RUNTIME_BASE.to_string(), None)),
     }
 }
 

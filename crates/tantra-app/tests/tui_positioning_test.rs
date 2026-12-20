@@ -4,6 +4,7 @@
 //! `PositionIntent` slice: the seeded day prints its two rows, the honest
 //! empty state prints the upstream-gap note, and the TUI app seeds the panel
 //! from the same fixtures.
+#![cfg(feature = "tui")]
 
 use tantra_app::tui::TuiApp;
 use tantra_app::tui::positioning::{EE_POSITIONING_UNAVAILABLE, positioning_panel_text};

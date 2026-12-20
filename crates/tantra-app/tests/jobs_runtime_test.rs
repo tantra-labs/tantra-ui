@@ -21,7 +21,7 @@ use tantra_app::strategy_bridge::StrategyBridgeRunner;
 use tantra_runtime_engine::jobs::{
     BoundedWorkerPool, FileJobRegistry, JobStatus, MissedPolicy, WorkerPoolConfig,
 };
-use tantra_runtime_server::FileJournalWriter;
+use tantra_runtime_engine::runtime::journal::FileJournalWriter;
 
 /// Opens a jobs runtime whose bar fetcher is the fixture (no runtime needed).
 fn open_runtime(home: &Path) -> JobsRuntime {

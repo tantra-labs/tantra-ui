@@ -23,6 +23,7 @@ pub mod dossier;
 pub mod elephant;
 pub mod jobs_runtime;
 pub mod market_bars;
+pub mod market_feed;
 pub mod memory_store;
 pub mod paper;
 pub mod runner;
@@ -30,6 +31,7 @@ pub mod scan;
 pub mod strategy_bridge;
 pub mod strategy_source_fs;
 pub mod study_loop;
+#[cfg(feature = "tui")]
 pub mod tui;
 
 pub use args::{

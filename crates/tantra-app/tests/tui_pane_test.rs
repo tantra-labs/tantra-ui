@@ -1,4 +1,5 @@
 //! Dynamic right-pane tests: pure stack/state, slash routing and rendering.
+#![cfg(feature = "tui")]
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

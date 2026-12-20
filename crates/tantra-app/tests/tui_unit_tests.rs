@@ -1,4 +1,5 @@
 //! Unit tests for the Ratatui TUI workspace tab navigation, rendering, and slash commands.
+#![cfg(feature = "tui")]
 
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;

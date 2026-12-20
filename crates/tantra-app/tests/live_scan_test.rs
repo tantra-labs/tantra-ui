@@ -9,6 +9,7 @@
 //! the wire format (same as the reference runtime test); the CLI's canonical
 //! screener values (`ScreenerFilterPredicate::value`) remain `Decimal`, so no
 //! float reaches the financial path in tantra-app.
+#![cfg(feature = "serve")]
 
 use tantra_app::args::ScanArgs;
 use tantra_app::runner::CliError;

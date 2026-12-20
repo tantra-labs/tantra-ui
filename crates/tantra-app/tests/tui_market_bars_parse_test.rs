@@ -1,3 +1,4 @@
+#![cfg(feature = "tui")]
 use rust_decimal::Decimal;
 use serde_json::json;
 use tantra_app::tui::market_feed::{PriceFeedError, parse_market_bars};

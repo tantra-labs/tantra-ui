@@ -1,4 +1,5 @@
 //! Tests for the pure analysis-page model and LiveData price history.
+#![cfg(feature = "tui")]
 
 use std::str::FromStr;
 

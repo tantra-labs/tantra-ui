@@ -558,9 +558,14 @@ pub struct TuiApp {
 impl TuiApp {
     /// Create a new TUI app starting on the watchlist dashboard.
     pub fn new() -> Self {
+        Self::with_strategies(StrategyBridge::discover_strategies())
+    }
+
+    /// Create a TUI app listing the given strategies (e.g. builtins overlaid
+    /// with filesystem TOML manifests from `discover_with_fs`).
+    pub fn with_strategies(discovered: Vec<StrategyDescriptor>) -> Self {
         let chat = ChatTranscript::new();
 
-        let discovered = StrategyBridge::discover_strategies();
         let mut algos = Vec::new();
         for (i, desc) in discovered.into_iter().enumerate() {
             let status = match i % 3 {

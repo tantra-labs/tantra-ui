@@ -60,6 +60,7 @@ pub fn fixture_fetcher() -> BlockingBarFetcher {
 
 /// Boot an in-process runtime REST server serving `days` weekday daily bars
 /// for `symbol` on `exchange`, ending today. Returns its bound address.
+#[cfg(feature = "serve")]
 pub fn boot_runtime_with_daily_bars(
     exchange: tantra_core::Exchange,
     symbol: &str,
