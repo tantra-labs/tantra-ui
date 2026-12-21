@@ -3,6 +3,7 @@
 **Status**: open (narrowed 2026-12-20: `TerminalGuard` + panic hook, `EventStream` select loop, SIGTERM/SIGHUP, spawned `set_model`/`prompt`/`cancel` landed; session-reset `connect` spawned via `bg_tx` (2026-12-21); remaining: `Event::Resize`/mouse/paste only trigger redraw, pty panic-injection smoke test is manual)
 **Filed**: 2026-11-23 — workspace design review (root plan 0021) · **Kind**: design-flaw · **Severity**: medium
 **Plan**: [0011](../plans/0011-design-review-2026-11.md)
+**Checked against the code 2026-12-21**: Left: use of `Event::Resize` and paste, and the manual terminal check (root gap 0034).
 
 ## What's stubbed or hardcoded
 

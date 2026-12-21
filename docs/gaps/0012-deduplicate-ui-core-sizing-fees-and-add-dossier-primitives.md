@@ -2,7 +2,8 @@
 
 **Status**: open (narrowed 2026-12-21: `tantra ask` now runs over `AcpClient` (`ask_acp`); narrowed 2026-12-20: sizing/fee delegation, `PayoffCurveGeometry`, `ResearchDossierViewModel`, `tantra dossier list|show`, `/api/v2/stream` dossier feed and the TUI Braille payoff chart + verification-seal table are done. TUI SIP fan chart landed 2026-12-21. Remaining: `tantra-ui-wasm` `marginRequired` JS export. `positionSize` landed 2026-12-21; fees were already exported.)
 **Area**: `tantra-ui-core`, `tantra-ui-charts`, `tantra-ui-wasm`, `tantra-app`
-**Plan**: [`0012`](../plans/0012-research-dossier-core-view-models-and-tui-cli-parity.md) (root [`0024`](../../../docs/plans/0024-autonomous-portfolio-aware-verifiable-research-platform.md))
+**Plan**: [`0012`](../plans/README.md#implemented-plans) (root [`0024`](../../../docs/plans/0024-autonomous-portfolio-aware-verifiable-research-platform.md))
+**Checked against the code 2026-12-21**: Left: the wasm export `marginRequired` only.
 
 ## What's duplicated or missing
 

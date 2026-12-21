@@ -7,16 +7,17 @@ Every gap filed in this repo, newest last. See
 
 | # | Title | Area |
 | :--- | :--- | :--- |
+| [0016](0016-ui-core-tests-do-not-build-alone.md) | `cargo test -p tantra-ui-core` does not build on its own (`uuid` feature `v4`) | `tantra-ui-core` tests | Open (2026-12-21), low |
 | [0009](0009-tui-panic-guard-and-async-loop.md) | TUI session reconnect still awaited inline; pty panic smoke test manual (medium, narrowed) | `tantra-app` |
 | [0011](0011-ui-core-purity.md) | `tantra-ui-core` purity: TUI manifest source injection, manifest-only run, wasm CI job remain (medium, narrowed) | `tantra-ui-core` |
 | [0012](0012-deduplicate-ui-core-sizing-fees-and-add-dossier-primitives.md) | `tantra ask` still bypasses `AcpClient`; TUI SIP fan chart and wasm sizing/fee exposure remain (medium, narrowed; plan `0012`, root plan `0024`) | `tantra-ui-core`, `tantra-ui-charts`, `tantra-app` |
 | [0014](0014-ask-backtest-python-synthetic-bars.md) | `tantra ask` explicit-symbol backtests run via runtime `/api/v2/backtests` (tantra-runtime `36f1d09`); named universes + rebalance cadence still unavailable, blocked on tantra-runtime gap 0056 (high; root gap 0012) | `tantra-app` `backtest_gen.rs` |
-| [0015](0015-wasm-xirr-twrr-and-lot-sip-bindings.md) | `tantra-ui-wasm` lacks discrete lot-SIP rebalance browser bindings (`xirr`/`twrrSeries` done; blocked on serde in `tantra-ledger` `lot_rebalance`) (medium; consumer `tantra-ui-web` gap 0093) | `tantra-ui-wasm` |
 
 ## Closed
 
 | # | Title | Area | Resolution |
 | :--- | :--- | :--- | :--- |
+| 0015 | `tantra-ui-wasm` lacks XIRR/TWRR and lot-SIP bindings | `tantra-ui-wasm` | Closed 2026-12-21: `xirr`, `twrrSeries`, `rebalanceEqualWeightLotPool`, `simulateEqualWeightLotSip` (`5276ab1`). The TypeScript stand-in is `tantra-ui-web` gap 0093. |
 | 0013 | `tantra serve` could not enable the order approval queue | `tantra-app` | Closed 2026-12-20: `--approval-queue <N>` (1..=10000, off when absent) sets `ServeConfig.orders.approval_queue_size`; tests `approval_queue_flag_test.rs`. Unblocks `tantra-ui-web` gap 0088 staging. |
 | 0010 | Serve state CWD-relative; boot recovery on every command | `tantra-app` | Closed 2026-12-20: fallible `tantra_home_dir()` (`TANTRA_HOME`, else platform home; typed `HomeError`, no relative fallback); serve defaults to absolute `<home>/state/{profiles,portfolios,journals}` and logs them; `boot_recover` only for `jobs`/`tools`. Tests `state_home_test.rs`. Provider `bootstrap.rs` default unchanged (no longer reached from the CLI). |
 | 0008 | Synthetic sine-wave bars drove strategy run/tune/suggest | `tantra-ui-core` strategy, `tantra-app` | Closed 2026-12-03 `7d9fa39`: entry points take real bars + `as_of` (min 30 bars, else "market bars unavailable"), CLI/TUI fetch daily bars from the runtime (`--server`), real equity curve; generator only in `tests/`. Sharpe/DSR float maths moved to [0011](0011-ui-core-purity.md); ask-path Python backtest is [0014](0014-ask-backtest-python-synthetic-bars.md). Root gap 0012. |

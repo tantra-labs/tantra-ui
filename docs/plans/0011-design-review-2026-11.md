@@ -1,7 +1,7 @@
 # 0011 — tantra-ui design review (2026-11): honest data, thin-client CLI, robust TUI & distribution
 
 **Status**: Proposed (2026-11-23)
-**Scope**: `tantra-ui` · **Umbrella**: root `docs/plans/0021-workspace-design-review-2026-11.md`
+**Scope**: `tantra-ui` · **Umbrella**: root plan 0027 (which replaced 0021)
 
 ## 0. Executive Summary & Objective
 
@@ -15,7 +15,7 @@ Non-goals: module moves in `scene_projector.rs`/`app.rs` splits and the runtimes
 |---|---|---|---|
 | ~~0008~~ (closed `7d9fa39`) | Synthetic sine-wave bars drive strategy run/tune/suggest | design-flaw | high |
 | [0009](../gaps/0009-tui-panic-guard-and-async-loop.md) | TUI never restores the terminal on panic; input blocks on network awaits | design-flaw | medium |
-| [0010](../gaps/0010-state-dir-and-boot-recover.md) | Serve state defaults CWD-relative; recovery sweep on every invocation | deployment | medium |
+| [0010](../gaps/README.md#closed-gaps) | Serve state defaults CWD-relative; recovery sweep on every invocation | deployment | medium |
 | [0011](../gaps/0011-ui-core-purity.md) | `tantra-ui-core` not pure: fs, clock, floats | design-flaw | medium |
 
 Plan-only items (no standalone gap doc):
