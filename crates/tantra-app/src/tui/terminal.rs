@@ -123,6 +123,25 @@ enum BgResult {
     ModelFailed(String),
     ModelTimeout,
     PromptFailed(String),
+    Reconnected(Box<(AcpClient, mpsc::Receiver<ClientEvent>)>),
+    ReconnectFailed(String),
+    ReconnectTimeout,
+}
+
+/// What to do with a session-reset request given whether a reconnect is already running.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReconnectAction {
+    Spawn,
+    IgnoreInFlight,
+}
+
+/// Decide whether a reset request starts a new reconnect task.
+pub fn reconnect_action(in_flight: bool) -> ReconnectAction {
+    if in_flight {
+        ReconnectAction::IgnoreInFlight
+    } else {
+        ReconnectAction::Spawn
+    }
 }
 
 /// `runtime` block of `tantra.jsonc` (discovered from cwd/user dir). A load or resolve failure
@@ -173,6 +192,7 @@ async fn run_loop(
     let mut events_open = true;
     sync_models(app, &*client.lock().await);
     let (bg_tx, mut bg_rx) = mpsc::channel::<BgResult>(8);
+    let mut reconnecting = false;
     let mut keys = EventStream::new();
     let mut tick = tokio::time::interval(Duration::from_millis(30));
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -268,20 +288,29 @@ async fn run_loop(
         // Fresh session requested (/new, Ctrl+N).
         if app.reset_session {
             app.reset_session = false;
-            match tokio::time::timeout(
-                Duration::from_secs(10),
-                connect(&conn, Arc::clone(&approve)),
-            )
-            .await
-            {
-                Ok(Ok((c, rx))) => {
-                    *client.lock().await = c;
-                    ev_rx = rx;
-                    events_open = true;
-                    sync_models(app, &*client.lock().await);
+            match reconnect_action(reconnecting) {
+                ReconnectAction::IgnoreInFlight => {
+                    system_msg(app, "reconnect already in progress".to_string())
                 }
-                Ok(Err(e)) => system_msg(app, format!("New session failed: {e}")),
-                Err(_) => system_msg(app, "reconnect timed out after 10s".to_string()),
+                ReconnectAction::Spawn => {
+                    reconnecting = true;
+                    let conn = conn.clone();
+                    let approve = Arc::clone(&approve);
+                    let tx = bg_tx.clone();
+                    tokio::spawn(async move {
+                        let res = match tokio::time::timeout(
+                            Duration::from_secs(10),
+                            connect(&conn, approve),
+                        )
+                        .await
+                        {
+                            Ok(Ok(pair)) => BgResult::Reconnected(Box::new(pair)),
+                            Ok(Err(e)) => BgResult::ReconnectFailed(e.to_string()),
+                            Err(_) => BgResult::ReconnectTimeout,
+                        };
+                        let _ = tx.send(res).await;
+                    });
+                }
             }
         }
 
@@ -315,6 +344,22 @@ async fn run_loop(
                     system_msg(app, "model switch timed out after 10s".to_string())
                 }
                 BgResult::PromptFailed(e) => app.apply_stream_update(AgentStreamUpdate::Error(e)),
+                BgResult::Reconnected(pair) => {
+                    let (c, rx) = *pair;
+                    *client.lock().await = c;
+                    ev_rx = rx;
+                    events_open = true;
+                    sync_models(app, &*client.lock().await);
+                    reconnecting = false;
+                }
+                BgResult::ReconnectFailed(e) => {
+                    system_msg(app, format!("New session failed: {e}"));
+                    reconnecting = false;
+                }
+                BgResult::ReconnectTimeout => {
+                    system_msg(app, "reconnect timed out after 10s".to_string());
+                    reconnecting = false;
+                }
             }
         }
 
