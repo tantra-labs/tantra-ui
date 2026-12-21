@@ -39,7 +39,7 @@ pub use atoms::{
 };
 pub use backtest::{BacktestResultView, BacktestStatus, BacktestSummary};
 pub use dossier::{
-    CandidateRowViewModel, ConcentrationDeltaViewModel, DossierViewError,
+    CandidateRowViewModel, ConcentrationDeltaViewModel, DossierViewError, FanPointViewModel,
     OptionsSuitabilityViewModel, ResearchDossierViewModel, SipInstallmentRow,
     SipProjectionViewModel, VerificationSealViewModel, WeightBar, dossier_text_lines,
 };

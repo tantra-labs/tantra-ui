@@ -113,6 +113,24 @@ pub struct SipProjectionViewModel {
     pub metrics: Vec<MetricValue>,
     /// Installment table.
     pub installments: Vec<SipInstallmentRow>,
+    /// Projection fan (contributed and bootstrap percentile paths).
+    #[serde(default)]
+    pub fan: Vec<FanPointViewModel>,
+}
+
+/// One period of the SIP projection fan.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FanPointViewModel {
+    /// Period date (YYYY-MM-DD).
+    pub date: String,
+    /// Cumulative contributed amount.
+    pub contributed: Decimal,
+    /// Bootstrap 10th-percentile value.
+    pub p10: Option<Decimal>,
+    /// Bootstrap median value.
+    pub p50: Option<Decimal>,
+    /// Bootstrap 90th-percentile value.
+    pub p90: Option<Decimal>,
 }
 
 /// Candidate trade row.
@@ -399,9 +417,21 @@ fn sip(
             }
         })
         .collect();
+    let fan = c
+        .path()
+        .iter()
+        .map(|pt| FanPointViewModel {
+            date: pt.date_ist.to_string(),
+            contributed: pt.contributed.amount(),
+            p10: pt.value_p10.map(|m| m.amount()),
+            p50: pt.value_p50.map(|m| m.amount()),
+            p90: pt.value_p90.map(|m| m.amount()),
+        })
+        .collect();
     Ok(SipProjectionViewModel {
         metrics,
         installments,
+        fan,
     })
 }
 

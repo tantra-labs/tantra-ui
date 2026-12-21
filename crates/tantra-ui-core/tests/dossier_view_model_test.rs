@@ -98,3 +98,42 @@ fn sip_projection() {
     let x = s.metrics.iter().find(|x| x.key == "xirr_pct").unwrap();
     assert_eq!(x.value, dec("12"));
 }
+
+fn sip_json(path: &str) -> String {
+    format!(
+        r#"{{"dossier_id":"00000000-0000-4000-8000-000000000001","use_case":"recurring_savings_plan","question":"Q","summary":"S","cash_flow":{{"schedule":{{"initial_capital":{},"periodic_amount":{},"cadence":{{"kind":"monthly_ist_day","day":5}},"installments":24,"start_date_ist":"2026-01-05"}},"total_contributed":{},"path":{path}}},"candidates":[],"receipt":{RECEIPT}}}"#,
+        m("0"),
+        m("10000"),
+        m("240000")
+    )
+}
+
+#[test]
+fn sip_fan_follows_projection_path() {
+    let path = format!(
+        r#"[{{"date_ist":"2026-01-05","contributed":{},"value_p10":{},"value_p50":{},"value_p90":{}}},{{"date_ist":"2026-02-05","contributed":{},"value_p50":{}}}]"#,
+        m("10000"),
+        m("9500.50"),
+        m("10100"),
+        m("10800"),
+        m("20000"),
+        m("20400.25")
+    );
+    let s = parse(&sip_json(&path)).sip.unwrap();
+    assert_eq!(s.fan.len(), 2);
+    assert_eq!(s.fan[0].date, "2026-01-05");
+    assert_eq!(s.fan[0].contributed, dec("10000"));
+    assert_eq!(s.fan[0].p10, Some(dec("9500.50")));
+    assert_eq!(s.fan[0].p50, Some(dec("10100")));
+    assert_eq!(s.fan[0].p90, Some(dec("10800")));
+    assert_eq!(s.fan[1].date, "2026-02-05");
+    assert_eq!(s.fan[1].p10, None);
+    assert_eq!(s.fan[1].p50, Some(dec("20400.25")));
+    assert_eq!(s.fan[1].p90, None);
+}
+
+#[test]
+fn sip_fan_empty_without_path() {
+    let s = parse(&sip_json("[]")).sip.unwrap();
+    assert!(s.fan.is_empty());
+}

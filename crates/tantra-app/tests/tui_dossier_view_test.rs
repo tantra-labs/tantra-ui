@@ -5,7 +5,8 @@ use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
 use tantra_app::tui::dossier_view::{
-    NO_PAYOFF_TEXT, draw_dossier, draw_dossier_payoff, draw_dossier_seal, seal_height,
+    FAN_EMPTY_TEXT, NO_PAYOFF_TEXT, draw_dossier, draw_dossier_fan, draw_dossier_payoff,
+    draw_dossier_seal, seal_height,
 };
 use tantra_research::ResearchDossier;
 use tantra_ui_core::{ResearchDossierViewModel, dossier_text_lines};
@@ -111,4 +112,55 @@ fn short_area_falls_back_to_text_only() {
     let s = text(&buf);
     assert!(!s.contains("Verification seal"));
     assert!(!has_braille(&s));
+}
+
+fn fan_vm(points: usize) -> ResearchDossierViewModel {
+    let mut v = vm("");
+    let fan = (0..points)
+        .map(|i| {
+            let n = rust_decimal::Decimal::from(i as u32);
+            tantra_ui_core::FanPointViewModel {
+                date: format!("2026-{:02}-05", i + 1),
+                contributed: n * rust_decimal::Decimal::from(1000),
+                p10: Some(n * rust_decimal::Decimal::from(900)),
+                p50: Some(n * rust_decimal::Decimal::from(1100)),
+                p90: Some(n * rust_decimal::Decimal::from(1300)),
+            }
+        })
+        .collect();
+    v.sip = Some(tantra_ui_core::SipProjectionViewModel {
+        metrics: vec![],
+        installments: vec![],
+        fan,
+    });
+    v
+}
+
+#[test]
+fn fan_chart_draws_braille_paths() {
+    let v = fan_vm(6);
+    let buf = render(60, 14, |f| draw_dossier_fan(f, f.area(), &v));
+    let s = text(&buf);
+    assert!(s.contains("SIP projection fan"));
+    assert!(has_braille(&s), "no braille cells:\n{s}");
+    assert!(!s.contains(FAN_EMPTY_TEXT));
+}
+
+#[test]
+fn fan_empty_state_is_honest() {
+    let v = fan_vm(0);
+    let buf = render(60, 6, |f| draw_dossier_fan(f, f.area(), &v));
+    let s = text(&buf);
+    assert!(s.contains(FAN_EMPTY_TEXT));
+    assert!(!has_braille(&s));
+}
+
+#[test]
+fn dossier_without_payoff_shows_fan() {
+    let v = fan_vm(4);
+    let lines = dossier_text_lines(&v);
+    let buf = render(80, 40, |f| {
+        draw_dossier(f, f.area(), "Research", &lines, 0, &v)
+    });
+    assert!(text(&buf).contains("SIP projection fan"));
 }
