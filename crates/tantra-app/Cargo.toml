@@ -19,7 +19,7 @@ default = ["tui", "serve"]
 # Ratatui terminal workstation (`tantra` with no subcommand).
 tui = ["dep:ratatui", "dep:crossterm", "dep:tokio-tungstenite"]
 # `tantra serve` (embeds the axum runtime server).
-serve = ["dep:tantra-runtime-server"]
+serve = ["dep:tantra-runtime-server", "tantra-agent-mcp/server"]
 
 [dependencies]
 tantra-core.workspace = true
