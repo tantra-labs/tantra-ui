@@ -396,3 +396,28 @@ pub fn twrr_series_js(points_json: &str) -> Result<String, JsValue> {
         .collect();
     serde_json::to_string(&out).map_err(|e| JsValue::from_str(&e.to_string()))
 }
+
+/// JS-facing equal-weight lot-pool rebalance. `prices_json`/`held_json` are
+/// arrays of `{instrument, value}`; `pool_cash`/`lots` are decimal strings.
+/// Returns the plan as JSON.
+#[wasm_bindgen(js_name = rebalanceEqualWeightLotPool)]
+pub fn rebalance_equal_weight_lot_pool_js(
+    prices_json: &str,
+    held_json: &str,
+    pool_cash: &str,
+    lots: &str,
+    config_json: &str,
+) -> Result<String, JsValue> {
+    ledger_bindings::rebalance_lot_pool_json(prices_json, held_json, pool_cash, lots, config_json)
+        .map_err(js_err)
+}
+
+/// JS-facing equal-weight lot-SIP simulation. Returns the simulation as JSON.
+#[wasm_bindgen(js_name = simulateEqualWeightLotSip)]
+pub fn simulate_equal_weight_lot_sip_js(
+    initial_cash: &str,
+    sessions_json: &str,
+    config_json: &str,
+) -> Result<String, JsValue> {
+    ledger_bindings::simulate_lot_sip_json(initial_cash, sessions_json, config_json).map_err(js_err)
+}
