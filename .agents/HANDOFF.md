@@ -1,5 +1,8 @@
 # `tantra-ui` — Inter-Agent Handoff (Layer 5)
 
+> Updated: 2026-12-23. `tantra serve --approval-ttl-minutes N` (1..=1440) and `--order-retention-days N` (1..=365) feed
+> `ServeOrdersConfig::approval_ttl` / `order_retention` (runtime gap 0065 item 9). Open ui work is scheduled in root plan 0027.
+
 > Updated: 2026-12-01. **Plan 0012 / gap 0012 (root plan 0024 Phase 4) is in progress.**
 > - Slice A, `e6a9530`: `tantra-ui-core` sizing goes through `tantra_core::calculate_position_size`, and fees through
 >   `FeeSchedulePort` (`IndiaFeeSchedule`); `calculate_statutory_charges` was deleted in favour of `calculate_trade_charges`.

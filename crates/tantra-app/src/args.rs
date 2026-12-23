@@ -260,6 +260,12 @@ pub struct ServeArgs {
     /// Enables the web "Stage basket for approval" flow; note it holds ALL placements, not just baskets.
     #[arg(long, value_parser = clap::value_parser!(u16).range(1..=10000))]
     pub approval_queue: Option<u16>,
+    /// Minutes a held placement may wait for an operator (1..=1440); 30 when absent.
+    #[arg(long, value_parser = clap::value_parser!(u16).range(1..=1440))]
+    pub approval_ttl_minutes: Option<u16>,
+    /// Days finished orders stay replayable and restorable (1..=365); 30 when absent.
+    #[arg(long, value_parser = clap::value_parser!(u16).range(1..=365))]
+    pub order_retention_days: Option<u16>,
     /// Bearer-token file (TOML); enables auth when set. Omit to run with auth off.
     #[arg(long)]
     pub tokens_file: Option<PathBuf>,
@@ -780,6 +786,12 @@ pub enum CliCommand {
         /// Hold every order placement in an operator approval queue of this size (1..=10000); off when absent.
         #[arg(long, value_parser = clap::value_parser!(u16).range(1..=10000))]
         approval_queue: Option<u16>,
+        /// Minutes a held placement may wait for an operator (1..=1440); 30 when absent.
+        #[arg(long, value_parser = clap::value_parser!(u16).range(1..=1440))]
+        approval_ttl_minutes: Option<u16>,
+        /// Days finished orders stay replayable and restorable (1..=365); 30 when absent.
+        #[arg(long, value_parser = clap::value_parser!(u16).range(1..=365))]
+        order_retention_days: Option<u16>,
         /// Bearer-token file (TOML); enables auth when set. Omit to run with auth off.
         #[arg(long)]
         tokens_file: Option<PathBuf>,
@@ -1256,6 +1268,8 @@ impl From<Cli> for CliArgs {
                 portfolios_dir,
                 journals_dir,
                 approval_queue,
+                approval_ttl_minutes,
+                order_retention_days,
                 tokens_file,
                 allow_insecure_bind,
             }) => Command::Serve(ServeArgs {
@@ -1266,6 +1280,8 @@ impl From<Cli> for CliArgs {
                 portfolios_dir,
                 journals_dir,
                 approval_queue,
+                approval_ttl_minutes,
+                order_retention_days,
                 tokens_file,
                 allow_insecure_bind,
             }),

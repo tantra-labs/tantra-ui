@@ -147,6 +147,8 @@ fn parse_cli_roundtrip_serve() {
             portfolios_dir: None,
             journals_dir: None,
             approval_queue: None,
+            approval_ttl_minutes: None,
+            order_retention_days: None,
             tokens_file: None,
             allow_insecure_bind: true,
         }),
@@ -163,6 +165,8 @@ fn parse_cli_roundtrip_serve() {
             portfolios_dir: None,
             journals_dir: None,
             approval_queue: None,
+            approval_ttl_minutes: None,
+            order_retention_days: None,
             tokens_file: None,
             allow_insecure_bind: true,
         })

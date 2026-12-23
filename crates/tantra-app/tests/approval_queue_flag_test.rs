@@ -1,4 +1,5 @@
-//! Gap 0013: `tantra serve --approval-queue <N>` parsing and wiring.
+//! Gap 0013: `tantra serve --approval-queue <N>` parsing and wiring; runtime gap 0065 item 9:
+//! `--approval-ttl-minutes` and `--order-retention-days`.
 
 use clap::Parser;
 use tantra_app::args::{Cli, CliArgs, Command, ServeArgs};
@@ -33,4 +34,32 @@ fn queue_size_is_parsed() {
 fn zero_and_overflow_are_rejected() {
     assert!(serve_args(&["--approval-queue", "0"]).is_err());
     assert!(serve_args(&["--approval-queue", "10001"]).is_err());
+}
+
+#[test]
+fn approval_ttl_and_retention_are_off_by_default() {
+    let args = serve_args(&[]).unwrap();
+    assert_eq!(args.approval_ttl_minutes, None);
+    assert_eq!(args.order_retention_days, None);
+}
+
+#[test]
+fn approval_ttl_and_retention_are_parsed() {
+    let args = serve_args(&[
+        "--approval-ttl-minutes",
+        "90",
+        "--order-retention-days",
+        "7",
+    ])
+    .unwrap();
+    assert_eq!(args.approval_ttl_minutes, Some(90));
+    assert_eq!(args.order_retention_days, Some(7));
+}
+
+#[test]
+fn approval_ttl_and_retention_out_of_range_are_rejected() {
+    assert!(serve_args(&["--approval-ttl-minutes", "0"]).is_err());
+    assert!(serve_args(&["--approval-ttl-minutes", "1441"]).is_err());
+    assert!(serve_args(&["--order-retention-days", "0"]).is_err());
+    assert!(serve_args(&["--order-retention-days", "366"]).is_err());
 }

@@ -773,6 +773,12 @@ pub fn run_serve_with_home(args: &ServeArgs, home: &Path) -> Result<CommandOutco
     config.runs.portfolios_dir = dirs.portfolios;
     config.runs.journals_dir = dirs.journals;
     config.orders.approval_queue_size = args.approval_queue.map(usize::from);
+    config.orders.approval_ttl = args
+        .approval_ttl_minutes
+        .map(|m| std::time::Duration::from_secs(u64::from(m) * 60));
+    config.orders.order_retention = args
+        .order_retention_days
+        .map(|d| std::time::Duration::from_secs(u64::from(d) * 86_400));
     config.auth.tokens_file = args.tokens_file.clone();
     config.allow_insecure_bind = args.allow_insecure_bind;
 
