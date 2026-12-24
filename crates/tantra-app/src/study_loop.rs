@@ -507,6 +507,11 @@ fn evaluate_live_server(
         capital: None,
         session_id: None,
         max_chart_bars: Some(120),
+        // Same defaults as the wire format (runtime `4e6a13f`).
+        enable_plus_two_breakouts: None,
+        trend_adx_min: None,
+        min_opposing_rr: None,
+        use_option_chain: true,
     };
 
     let eval_resp: StrategyLoopResponse = client
