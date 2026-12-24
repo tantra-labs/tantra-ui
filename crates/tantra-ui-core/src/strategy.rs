@@ -1117,6 +1117,7 @@ impl StrategyBridge {
                 quantity: Quantity::try_new(Decimal::from(sizing.quantity))
                     .map_err(|e| e.to_string())?,
                 product: FeeProduct::Delivery,
+                commodity_class: None,
             };
             calculate_trade_charges(
                 &IndiaFeeSchedule::discount_broker_2026(),

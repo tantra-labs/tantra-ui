@@ -29,6 +29,7 @@ fn fee_req() -> FeeEstimateRequest {
         price: Price::try_new(dec(2500)).unwrap(),
         quantity: Quantity::try_new(dec(100)).unwrap(),
         product: FeeProduct::Delivery,
+        commodity_class: None,
     }
 }
 
@@ -96,6 +97,7 @@ fn direct(
         price: Price::try_new(dec_str(entry)).unwrap(),
         quantity: Quantity::try_new(dec_str(qty)).unwrap(),
         product,
+        commodity_class: None,
     };
     IndiaFeeSchedule::discount_broker_2026()
         .estimate_round_trip_fees(&req, Price::try_new(dec_str(exit)).unwrap())
@@ -147,6 +149,7 @@ fn single_leg_delivery_order_fees_str_matches_schedule() {
             price: Price::try_new(dec_str("1250.50")).unwrap(),
             quantity: Quantity::try_new(dec_str("12")).unwrap(),
             product: FeeProduct::Delivery,
+            commodity_class: None,
         };
         let want = IndiaFeeSchedule::discount_broker_2026()
             .estimate_order_fees(&req)

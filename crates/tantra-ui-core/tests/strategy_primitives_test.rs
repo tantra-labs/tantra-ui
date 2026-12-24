@@ -71,6 +71,7 @@ fn test_trade_charges_delegate_to_fee_schedule() {
         price: Price::try_new(Decimal::new(2500, 0)).unwrap(),
         quantity: Quantity::try_new(Decimal::new(100, 0)).unwrap(),
         product: FeeProduct::Delivery,
+        commodity_class: None,
     };
     let exit = Decimal::new(2600, 0);
     let charges = calculate_trade_charges(

@@ -154,6 +154,7 @@ fn parse_fee_request(
         price,
         quantity,
         product,
+        commodity_class: None,
     })
 }
 
