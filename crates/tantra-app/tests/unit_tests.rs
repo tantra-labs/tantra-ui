@@ -171,7 +171,7 @@ fn parse_cli_roundtrip_serve() {
     let cli = Cli {
         command: Some(CliCommand::Serve {
             data_dir: PathBuf::from("data/catalog"),
-            addr: "127.0.0.1:9000".parse().unwrap(),
+            addr: Some("127.0.0.1:9000".parse().unwrap()),
             cors_origin: vec!["http://localhost:3000".to_string()],
             profiles_dir: Some(PathBuf::from("data/profiles")),
             portfolios_dir: None,
@@ -189,7 +189,7 @@ fn parse_cli_roundtrip_serve() {
         args.command,
         Command::Serve(ServeArgs {
             data_dir: PathBuf::from("data/catalog"),
-            addr: "127.0.0.1:9000".parse().unwrap(),
+            addr: Some("127.0.0.1:9000".parse().unwrap()),
             cors_origin: vec!["http://localhost:3000".to_string()],
             profiles_dir: Some(PathBuf::from("data/profiles")),
             portfolios_dir: None,

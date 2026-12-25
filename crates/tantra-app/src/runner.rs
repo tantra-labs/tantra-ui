@@ -762,16 +762,36 @@ fn run_serve(args: &ServeArgs) -> Result<CommandOutcome, CliError> {
     run_serve_with_home(args, &tantra_home_dir()?)
 }
 
-/// Prepares serve state under an explicit home (creating the directories) and boots the server.
+/// Builds the serve configuration without starting the server: flag > `TANTRA_*` env >
+/// `tantra.jsonc` `server` block > default, with `home` standing in for `TANTRA_HOME`.
 #[cfg(feature = "serve")]
-pub fn run_serve_with_home(args: &ServeArgs, home: &Path) -> Result<CommandOutcome, CliError> {
-    let dirs = prepare_serve_state(args, home)?;
-    let mut config = tantra_runtime_server::ServeConfig::new(args.data_dir.clone());
-    config.addr = args.addr;
-    config.cors_origins = args.cors_origin.clone();
-    config.runs.profiles_dir = dirs.profiles;
-    config.runs.portfolios_dir = dirs.portfolios;
-    config.runs.journals_dir = dirs.journals;
+pub fn serve_config_for(
+    args: &ServeArgs,
+    home: &Path,
+) -> Result<tantra_runtime_server::ServeConfig, CliError> {
+    use tantra_runtime_server::serve_config::{
+        ServeEnv, ServeOverrides, load_server_file, resolve,
+    };
+    let cfg_err = |e: tantra_runtime_server::serve_config::ServeConfigError| {
+        CliError::Execution(e.to_string())
+    };
+    let flags = ServeOverrides {
+        data_dir: Some(args.data_dir.clone()),
+        addr: args.addr,
+        cors_origins: (!args.cors_origin.is_empty()).then(|| args.cors_origin.clone()),
+        allow_insecure_bind: args.allow_insecure_bind.then_some(true),
+        tokens_file: args.tokens_file.clone(),
+        journals_dir: args.journals_dir.clone(),
+        profiles_dir: args.profiles_dir.clone(),
+        portfolios_dir: args.portfolios_dir.clone(),
+        ..ServeOverrides::default()
+    };
+    let mut env = ServeEnv::from_env().map_err(cfg_err)?;
+    env.home = Some(home.to_path_buf());
+    let cwd = std::env::current_dir()
+        .map_err(|e| CliError::Execution(format!("cannot read current dir: {e}")))?;
+    let file = load_server_file(&cwd, &|k| std::env::var(k).ok()).map_err(cfg_err)?;
+    let mut config = resolve(file, &env, &flags).map_err(cfg_err)?;
     config.orders.approval_queue_size = args.approval_queue.map(usize::from);
     config.orders.approval_ttl = args
         .approval_ttl_minutes
@@ -779,8 +799,25 @@ pub fn run_serve_with_home(args: &ServeArgs, home: &Path) -> Result<CommandOutco
     config.orders.order_retention = args
         .order_retention_days
         .map(|d| std::time::Duration::from_secs(u64::from(d) * 86_400));
-    config.auth.tokens_file = args.tokens_file.clone();
-    config.allow_insecure_bind = args.allow_insecure_bind;
+    Ok(config)
+}
+
+/// Builds the serve config under an explicit home, creates the state directories and boots the server.
+#[cfg(feature = "serve")]
+pub fn run_serve_with_home(args: &ServeArgs, home: &Path) -> Result<CommandOutcome, CliError> {
+    let config = serve_config_for(args, home)?;
+    let runs = &config.runs;
+    for dir in [&runs.profiles_dir, &runs.portfolios_dir, &runs.journals_dir] {
+        std::fs::create_dir_all(dir).map_err(|e| {
+            CliError::Execution(format!("cannot create state dir {}: {e}", dir.display()))
+        })?;
+    }
+    eprintln!(
+        "tantra: serve profiles={} portfolios={} journals={}",
+        runs.profiles_dir.display(),
+        runs.portfolios_dir.display(),
+        runs.journals_dir.display()
+    );
 
     tantra_runtime_server::bootstrap::run_server_blocking(&config)
         .map_err(|e| CliError::Execution(e.to_string()))?;

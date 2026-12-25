@@ -7,7 +7,7 @@
 //! reads the wall clock; every transition takes an explicit `DateTime<Utc>`.
 //!
 //! `--mode server` is a thin client: it prints instructions pointing at a
-//! `tantra paper serve` instance's `/api/v2/orders` REST + `/api/v2/stream` socket.
+//! paper server (`paper_serve` from `tantra-runtime-server`, or `tantra-runtime`): `/api/v2/orders` REST + `/api/v2/stream` socket.
 
 use chrono::{Duration, TimeZone, Utc};
 use rust_decimal::Decimal;
@@ -95,8 +95,8 @@ pub fn run_embedded_report(cash: Decimal, seed: Option<u64>) -> String {
     out
 }
 
-/// Print server-mode instructions pointing at a `tantra paper serve`
-/// instance's `/api/v2/orders` REST + `/api/v2/stream` socket (design 0006).
+/// Print server-mode instructions pointing at a paper server (`paper_serve` from
+/// `tantra-runtime-server`, or `tantra-runtime`): `/api/v2/orders` REST + `/api/v2/stream` socket (design 0006).
 /// Both need a bearer token with the `trade` scope once auth is enabled.
 pub fn run_server_instructions(server: Option<&str>) -> String {
     let base = server.unwrap_or("http://127.0.0.1:8000");

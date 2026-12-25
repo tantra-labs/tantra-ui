@@ -81,7 +81,7 @@ pub enum PaperMode {
     /// In-process `PaperExchange` engine (deterministic, offline).
     #[default]
     Embedded,
-    /// Thin client of a `tantra paper serve` `/api/v2` REST + `/api/v2/stream` server.
+    /// Thin client of a paper server (`paper_serve` from `tantra-runtime-server`, or `tantra-runtime`) `/api/v2` REST + `/api/v2/stream` server.
     Server,
 }
 
@@ -241,9 +241,9 @@ pub struct ScanArgs {
 pub struct ServeArgs {
     /// Market data directory (a `catalog/` tree or flat `SYMBOL.EXCHANGE.parquet` files).
     pub data_dir: PathBuf,
-    /// Socket address to bind.
-    #[arg(long, default_value = "127.0.0.1:8000")]
-    pub addr: SocketAddr,
+    /// Socket address to bind (default 127.0.0.1:8000; also `TANTRA_SERVE_ADDR` or the config file).
+    #[arg(long)]
+    pub addr: Option<SocketAddr>,
     /// Allowed CORS origin (repeatable); omit to disable CORS.
     #[arg(long = "cors-origin")]
     pub cors_origin: Vec<String>,
@@ -781,9 +781,9 @@ pub enum CliCommand {
     Serve {
         /// Market data directory (a `catalog/` tree or flat `SYMBOL.EXCHANGE.parquet` files).
         data_dir: PathBuf,
-        /// Socket address to bind.
-        #[arg(long, default_value = "127.0.0.1:8000")]
-        addr: SocketAddr,
+        /// Socket address to bind (default 127.0.0.1:8000; also `TANTRA_SERVE_ADDR` or the config file).
+        #[arg(long)]
+        addr: Option<SocketAddr>,
         /// Allowed CORS origin (repeatable); omit to disable CORS.
         #[arg(long = "cors-origin")]
         cors_origin: Vec<String>,

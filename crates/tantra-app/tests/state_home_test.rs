@@ -5,7 +5,8 @@ use std::sync::Mutex;
 
 use tantra_app::args::ServeArgs;
 use tantra_app::runner::{
-    HomeError, prepare_serve_state, resolve_tantra_home, serve_state_dirs, tantra_home_dir,
+    HomeError, prepare_serve_state, resolve_tantra_home, serve_config_for, serve_state_dirs,
+    tantra_home_dir,
 };
 
 static ENV_LOCK: Mutex<()> = Mutex::new(());
@@ -13,7 +14,7 @@ static ENV_LOCK: Mutex<()> = Mutex::new(());
 fn serve_args() -> ServeArgs {
     ServeArgs {
         data_dir: PathBuf::from("data"),
-        addr: "127.0.0.1:8000".parse().expect("addr"),
+        addr: None,
         cors_origin: vec![],
         profiles_dir: None,
         portfolios_dir: None,
@@ -126,4 +127,17 @@ fn non_jobs_command_performs_no_writes_in_home() {
         .expect("spawn");
     assert!(out.status.success());
     assert_eq!(std::fs::read_dir(home.path()).expect("read").count(), 0);
+}
+
+#[test]
+fn serve_config_puts_state_under_home_and_keeps_default_addr() {
+    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let home = tempfile::tempdir().expect("tempdir");
+    let mut args = serve_args();
+    args.journals_dir = Some(PathBuf::from("/x/j"));
+    let c = serve_config_for(&args, home.path()).expect("config");
+    assert_eq!(c.runs.profiles_dir, home.path().join("state/profiles"));
+    assert_eq!(c.runs.portfolios_dir, home.path().join("state/portfolios"));
+    assert_eq!(c.runs.journals_dir, PathBuf::from("/x/j"));
+    assert_eq!(c.addr, "127.0.0.1:8000".parse().unwrap());
 }
