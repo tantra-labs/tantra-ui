@@ -83,7 +83,7 @@ fn order_event_payload_passes_through() {
     let sub = stream.subscribe();
     stream.publish(ClientEvent::Order(OrderEvent::Acked(OrderAck::new(
         "order-1",
-        tantra_core::uuid::Uuid::new_v4(),
+        tantra_core::uuid::Uuid::from_u128(1),
         OrderStatus::New,
         tantra_core::chrono::Utc::now(),
     ))));
