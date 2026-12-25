@@ -16,6 +16,7 @@ Every gap filed in this repo, newest last. See
 
 | # | Title | Area | Resolution |
 | :--- | :--- | :--- | :--- |
+| 0016 | `cargo test -p tantra-ui-core` does not build on its own | `tantra-ui-core` tests | 2026-12-25: `ee623e3` uses `Uuid::from_u128` |
 | 0015 | `tantra-ui-wasm` lacks XIRR/TWRR and lot-SIP bindings | `tantra-ui-wasm` | Closed 2026-12-21: `xirr`, `twrrSeries`, `rebalanceEqualWeightLotPool`, `simulateEqualWeightLotSip` (`5276ab1`). The TypeScript stand-in is `tantra-ui-web` gap 0093. |
 | 0013 | `tantra serve` could not enable the order approval queue | `tantra-app` | Closed 2026-12-20: `--approval-queue <N>` (1..=10000, off when absent) sets `ServeConfig.orders.approval_queue_size`; tests `approval_queue_flag_test.rs`. Unblocks `tantra-ui-web` gap 0088 staging. |
 | 0010 | Serve state CWD-relative; boot recovery on every command | `tantra-app` | Closed 2026-12-20: fallible `tantra_home_dir()` (`TANTRA_HOME`, else platform home; typed `HomeError`, no relative fallback); serve defaults to absolute `<home>/state/{profiles,portfolios,journals}` and logs them; `boot_recover` only for `jobs`/`tools`. Tests `state_home_test.rs`. Provider `bootstrap.rs` default unchanged (no longer reached from the CLI). |
