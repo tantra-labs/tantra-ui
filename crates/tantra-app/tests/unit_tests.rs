@@ -73,8 +73,38 @@ fn parse_cli_roundtrip_ask() {
     );
 }
 
+/// Env-mutating tests share process globals; serialize them.
+fn log_env_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn set_env(key: &str, value: Option<&str>) {
+    // SAFETY: serialized behind `log_env_lock`.
+    unsafe {
+        match value {
+            Some(v) => std::env::set_var(key, v),
+            None => std::env::remove_var(key),
+        }
+    }
+}
+
+#[test]
+fn log_level_env_tantra_wins_and_legacy_alias_works() {
+    let _g = log_env_lock();
+    set_env("TANTRA_LOG_LEVEL", Some("error"));
+    set_env("QUANTCEPT_LOG_LEVEL", Some("debug"));
+    assert_eq!(resolve_log_level(None, false, false), LogLevel::Error);
+    set_env("TANTRA_LOG_LEVEL", None);
+    assert_eq!(resolve_log_level(None, false, false), LogLevel::Debug);
+    set_env("QUANTCEPT_LOG_LEVEL", None);
+}
+
 #[test]
 fn test_log_level_precedence() {
+    let _g = log_env_lock();
+    set_env("TANTRA_LOG_LEVEL", None);
+    set_env("QUANTCEPT_LOG_LEVEL", None);
     // 1. Quiet flag sets Silent
     assert_eq!(
         resolve_log_level(Some(LogLevel::Debug), false, true),

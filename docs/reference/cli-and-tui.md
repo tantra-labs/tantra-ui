@@ -68,8 +68,8 @@ Global Options:
 ```
 
 ### Log Level Resolution Precedence
-Quantcept requires strict log level resolution before argument processing so flags are not consumed as job goals or prompts:
-1. `TANTRA_LOG_LEVEL` or `QUANTCEPT_LOG_LEVEL` environment variable.
+Strict log level resolution before argument processing so flags are not consumed as job goals or prompts:
+1. `TANTRA_LOG_LEVEL` environment variable (`QUANTCEPT_LOG_LEVEL` is a deprecated alias, read only when `TANTRA_LOG_LEVEL` is unset).
 2. Explicit CLI flag: `--log-level <debug|info|warn|error|silent>`.
 3. Shorthand flags: `-v` / `--verbose` (`debug`), `-q` / `--quiet` (`silent`).
 4. Local settings file (`~/.tantra/settings.json`).

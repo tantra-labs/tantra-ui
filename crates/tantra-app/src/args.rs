@@ -601,8 +601,23 @@ pub fn parse() -> CliArgs {
     <Cli as clap::Parser>::parse().into()
 }
 
-/// Resolve effective log level honoring Quantcept precedence:
-/// 1. TANTRA_LOG_LEVEL or QUANTCEPT_LOG_LEVEL env var
+/// Read `TANTRA_LOG_LEVEL`, falling back to the deprecated `QUANTCEPT_LOG_LEVEL`
+/// (with a one-time stderr notice; logging is not initialised this early).
+fn log_level_env() -> Option<String> {
+    if let Ok(v) = std::env::var("TANTRA_LOG_LEVEL") {
+        return Some(v);
+    }
+    let v = std::env::var("QUANTCEPT_LOG_LEVEL").ok()?;
+    static WARN_ONCE: std::sync::Once = std::sync::Once::new();
+    WARN_ONCE.call_once(|| {
+        eprintln!("warning: QUANTCEPT_LOG_LEVEL is deprecated; rename it to TANTRA_LOG_LEVEL");
+    });
+    Some(v)
+}
+
+/// Resolve the effective log level, in this order:
+/// 1. `TANTRA_LOG_LEVEL` env var (`QUANTCEPT_LOG_LEVEL` is a deprecated alias,
+///    read only when the new name is unset)
 /// 2. Explicit flag `--log-level`
 /// 3. `--verbose` (debug) / `--quiet` (silent)
 /// 4. settings.json (if present)
@@ -614,9 +629,7 @@ pub fn resolve_log_level(flag_level: Option<LogLevel>, verbose: bool, quiet: boo
     if verbose {
         return LogLevel::Debug;
     }
-    if let Ok(env_lvl) =
-        std::env::var("TANTRA_LOG_LEVEL").or_else(|_| std::env::var("QUANTCEPT_LOG_LEVEL"))
-    {
+    if let Some(env_lvl) = log_level_env() {
         match env_lvl.trim().to_lowercase().as_str() {
             "debug" => return LogLevel::Debug,
             "info" => return LogLevel::Info,
