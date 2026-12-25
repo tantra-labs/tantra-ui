@@ -7,7 +7,6 @@ Every gap filed in this repo, newest last. See
 
 | # | Title | Area |
 | :--- | :--- | :--- |
-| [0016](0016-ui-core-tests-do-not-build-alone.md) | `cargo test -p tantra-ui-core` does not build on its own (`uuid` feature `v4`) | `tantra-ui-core` tests | Open (2026-12-21), low |
 | [0009](0009-tui-panic-guard-and-async-loop.md) | TUI session reconnect still awaited inline; pty panic smoke test manual (medium, narrowed) | `tantra-app` |
 | [0011](0011-ui-core-purity.md) | `tantra-ui-core` purity: TUI manifest source injection, manifest-only run, wasm CI job remain (medium, narrowed) | `tantra-ui-core` |
 | [0012](0012-deduplicate-ui-core-sizing-fees-and-add-dossier-primitives.md) | `tantra ask` still bypasses `AcpClient`; TUI SIP fan chart and wasm sizing/fee exposure remain (medium, narrowed; plan `0012`, root plan `0024`) | `tantra-ui-core`, `tantra-ui-charts`, `tantra-app` |
