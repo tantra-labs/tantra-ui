@@ -6,7 +6,7 @@
 ## 0. Executive Summary & Objective
 
 The L5 repo ships the user's daily server (`tantra-ui/target/prod/tantra serve ...`), so it is both a client and an unintended runtime release gate. The review found: synthetic sine-wave bars presented as strategy results (`crates/tantra-ui-core/src/strategy.rs:798`, `Utc::now()` at `:849,904,948,1122,1345`); `tantra serve` exposing about 7 of `ServeConfig`'s knobs; a TUI that never restores the terminal on panic; CWD-relative server state; and a handful of duplication and distribution gaps.
-This plan closes four gaps and schedules nine plan-only items (R1-R9) in three phases. The provider-side gap for the serve composition root is `tantra-runtime/docs/gaps/0026-single-composition-root-serve.md`.
+This plan closes four gaps and schedules nine plan-only items (R1-R9) in three phases. The provider-side gap for the serve composition root is `tantra-runtime/docs/gaps/README.md#closed-gaps`.
 Non-goals: module moves in `scene_projector.rs`/`app.rs` splits and the runtimes-only items owned by root plan 0019 (P3.1, P3.5, P5.3); web (`tantra-ui-web`) fixes.
 
 ## 1. Context & Gaps Covered
@@ -44,7 +44,7 @@ Plan-only items (no standalone gap doc):
 
 ### Phase B — Structural refactors and de-duplication
 
-6. R1 — Evidence: `crates/tantra-cli/src/runner.rs:655-676` maps only data_dir, addr, cors_origin, three dirs and tokens_file onto `ServeConfig`; JWT auth, risk-limit file, fill model, ingest, runs limits and trading state in `tantra-runtime/crates/tantra-runtime-api-rest/src/bootstrap.rs:163-279` are unreachable. A second root exists at `tantra-runtime/crates/tantra-runtime-api-rest/src/bin/paper_serve.rs:1-60`. Why: JWT-only fail-closed auth (`.agents/rules/security-and-secrets.md` §1) cannot be deployed via `tantra serve`. Close: demote `serve` to an optional cargo feature delegating to a runtime-provided binary with one shared `ServeConfig` loader (flag > env > `tantra.jsonc`), per `tantra-runtime/docs/gaps/0026-single-composition-root-serve.md`; fix the `tantra paper serve` text in `crates/tantra-cli/src/args.rs:61`, `crates/tantra-cli/src/paper.rs:10,92,107`.
+6. R1 — Evidence: `crates/tantra-cli/src/runner.rs:655-676` maps only data_dir, addr, cors_origin, three dirs and tokens_file onto `ServeConfig`; JWT auth, risk-limit file, fill model, ingest, runs limits and trading state in `tantra-runtime/crates/tantra-runtime-api-rest/src/bootstrap.rs:163-279` are unreachable. A second root exists at `tantra-runtime/crates/tantra-runtime-api-rest/src/bin/paper_serve.rs:1-60`. Why: JWT-only fail-closed auth (`.agents/rules/security-and-secrets.md` §1) cannot be deployed via `tantra serve`. Close: demote `serve` to an optional cargo feature delegating to a runtime-provided binary with one shared `ServeConfig` loader (flag > env > `tantra.jsonc`), per `tantra-runtime/docs/gaps/README.md#closed-gaps`; fix the `tantra paper serve` text in `crates/tantra-cli/src/args.rs:61`, `crates/tantra-cli/src/paper.rs:10,92,107`.
 7. R2 — Evidence: 17 internal path deps incl. `tantra-agent-mcp` via a raw relative path bypassing `[workspace.dependencies]`; `tantra-tui` pulls agent-chat/llm crates; binary is 38 MB fat-LTO. Why: a laptop client compiles the whole backend and every runtime change rebuilds L5. Close: features `serve`, `local-agent`, `paper-embedded`, default = client; `tantra-agent-mcp` as workspace dep; CI job `--no-default-features`.
 8. R3 — Evidence: `crates/tantra-tui/Cargo.toml` direct `reqwest`; `DEFAULT_RUNTIME_BASE` duplicated at `crates/tantra-tui/src/market_feed.rs:12`, `crates/tantra-cli/src/paper.rs:96`, `args.rs:222,725`; `runner.rs:220-236` `resolve_cli_runtime` not used by the TUI (`terminal.rs` `config_runtime`). Why: divergent base-URL/token/timeout resolution and hand-built screener JSON that drifts from OpenAPI (root gap 0022). Close: one `RuntimeEndpoint` resolver; typed `screener_scan`/`strategy_loop_*` in `tantra-runtime-client`; drop direct reqwest from cli/tui; rename `tantra-ui-client` to `tantra-ui-events`.
 9. R5 — Evidence: `block_render.rs:34-70`, `crates/tantra-tui/src/result_block.rs:22-77`, `ui.rs:164-174` each match `DisplayBlock` and re-implement padding and numeric detection. Why: a new variant needs three edits; INR/percent formatting diverges. Close: pure `block_layout.rs` in `tantra-ui-core` (`DisplayBlock -> styled cells`, `money_inr`, `pct`, `qty`), exhaustive `match`, shared golden snapshots.
@@ -64,7 +64,7 @@ Plan-only items (no standalone gap doc):
 
 - Root plan 0019: P3.1 (app.rs split), P3.5 (runtime construction) and P5.3 (module moves) stay there and are not duplicated.
 - Root gaps 0012 (synthetic data), 0022 (OpenAPI clients); root plans 0022 (deployment) and 0023 (build/CI/release) receive R4, gap 0010 and R8.
-- Provider repo: `tantra-runtime/docs/gaps/0026-single-composition-root-serve.md` (R1) and `tantra-runtime/docs/gaps/0022-observability-health-readiness.md` (R4).
+- Provider repo: `tantra-runtime/docs/gaps/README.md#closed-gaps` (R1) and `tantra-runtime/docs/gaps/0022-observability-health-readiness.md` (R4).
 - Existing plans 0006/0007 (Studio, Agent Desk) are unaffected.
 
 ## 4. Exit Criteria
