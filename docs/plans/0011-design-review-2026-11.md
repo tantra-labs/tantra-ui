@@ -54,7 +54,7 @@ Plan-only items (no standalone gap doc):
 
 ### Phase C — Deployment readiness
 
-11. R4 — Evidence: `println!("listening on ...")` in `bootstrap.rs:~600`; no tracing subscriber in `main.rs`; `--log-level` falls back to legacy `QUANTCEPT_LOG_LEVEL` (`args.rs:558-575`); `stop_signal` handles SIGINT/SIGTERM only; `jobs install` prints a snippet but no serve unit exists. Why: no readiness probe, structured logs or unit file under systemd/k8s. Close: JSON `tracing` to stderr, sd_notify/`--ready-fd`, `tantra serve --print-unit systemd|launchd`, Dockerfile with HEALTHCHECK, drop the `QUANTCEPT_` fallback; provider `tantra-runtime/docs/gaps/0022-observability-health-readiness.md`.
+11. R4 — Evidence: `println!("listening on ...")` in `bootstrap.rs:~600`; no tracing subscriber in `main.rs`; `--log-level` falls back to legacy `QUANTCEPT_LOG_LEVEL` (`args.rs:558-575`); `stop_signal` handles SIGINT/SIGTERM only; `jobs install` prints a snippet but no serve unit exists. Why: no readiness probe, structured logs or unit file under systemd/k8s. Close: JSON `tracing` to stderr, sd_notify/`--ready-fd`, `tantra serve --print-unit systemd|launchd`, Dockerfile with HEALTHCHECK, drop the `QUANTCEPT_` fallback; provider `tantra-runtime/docs/gaps/README.md#closed-gaps`.
 12. R7 — Evidence: `--json` per command only (`args.rs:97,376,788`); `main.rs:110-121` prints `error: {other}` from `CliError::Execution(String)`; `runner.rs:227` reads `runtime.token` from `tantra.jsonc` with no 0600 check or zeroize. Why: scripts cannot tell usage, auth, network and domain failures apart. Close: global `--output`, `{code,kind,message}` errors, exit-code table (2 usage, 3 network, 4 auth, 5 not-found, 1 domain), typed `CliError`, `secrecy::SecretString`.
 13. R8 — Evidence: `args.rs:592` bare `version`; no `clap_complete`/`clap_mangen`; no `build.rs` build info; `.github/workflows` has no release job. Why: packaging needs completions, man page and commit/schema version. Close: `tantra completions <shell>`, `tantra man`, build-info env, release workflow with static musl, macOS and Windows artefacts and checksums (root plan 0023).
 
@@ -64,7 +64,7 @@ Plan-only items (no standalone gap doc):
 
 - Root plan 0019: P3.1 (app.rs split), P3.5 (runtime construction) and P5.3 (module moves) stay there and are not duplicated.
 - Root gaps 0012 (synthetic data), 0022 (OpenAPI clients); root plans 0022 (deployment) and 0023 (build/CI/release) receive R4, gap 0010 and R8.
-- Provider repo: `tantra-runtime/docs/gaps/README.md#closed-gaps` (R1) and `tantra-runtime/docs/gaps/0022-observability-health-readiness.md` (R4).
+- Provider repo: `tantra-runtime/docs/gaps/README.md#closed-gaps` (R1) and `tantra-runtime/docs/gaps/README.md#closed-gaps` (R4).
 - Existing plans 0006/0007 (Studio, Agent Desk) are unaffected.
 
 ## 4. Exit Criteria
