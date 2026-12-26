@@ -5,50 +5,48 @@ on:
     branches: [main]
   pull_request:
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  rust:
-    name: Rust (fmt / clippy / test)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-      - name: Check formatting
-        run: cargo fmt --check
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets --profile prod -- -D warnings
-      - name: Test
-        run: cargo test --workspace --profile prod
+  ci:
+    uses: tantra-labs/tantra-labs/.github/workflows/rust-repo-ci.yml@main
+    with:
+      repo: tantra-ui
 
   wasm:
     name: WASM check (tantra-ui-core & tantra-ui-wasm)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout superproject + siblings over HTTPS
+        uses: actions/checkout@v4
         with:
+          repository: tantra-labs/tantra-labs
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
+          fetch-depth: 1
+      - name: Install Rust toolchain from rust-toolchain.toml
+        uses: dtolnay/rust-toolchain@master
       - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tantra-ui
       - name: Check WASM targets
+        working-directory: tantra-ui
         run: |
-          cargo check -p tantra-ui-core --target wasm32-unknown-unknown
-          cargo check -p tantra-ui-wasm --features browser --target wasm32-unknown-unknown
+          cargo check -p tantra-ui-core --target wasm32-unknown-unknown --locked --profile prod
+          cargo check -p tantra-ui-wasm --features browser --target wasm32-unknown-unknown --locked --profile prod
 
   hygiene:
     name: Test-directory hygiene
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout superproject + siblings over HTTPS
+        uses: actions/checkout@v4
         with:
+          repository: tantra-labs/tantra-labs
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
+          fetch-depth: 1
       - name: Reject inline #[cfg(test)] in src/
+        working-directory: tantra-ui
         run: |
           if grep -rn '#\[cfg(test)\]' crates/*/src/; then
             echo "inline #[cfg(test)] blocks are forbidden (parallel test directory rule)" >&2

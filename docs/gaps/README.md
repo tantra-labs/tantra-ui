@@ -7,10 +7,12 @@ Every gap filed in this repo, newest last. See
 
 | # | Title | Area |
 | :--- | :--- | :--- |
+| [0017](0017-overlay-scene-pine-visual-primitives.md) | Extend `OverlayScene` & `scene_projector` with Pine-equivalent visual primitives (`bar_colors`, `bg_spans`, `fills`, plot styles, shapes, `tables`) | `tantra-ui-core`, `tantra-app` (TUI) |
 | [0009](0009-tui-panic-guard-and-async-loop.md) | TUI session reconnect still awaited inline; pty panic smoke test manual (medium, narrowed) | `tantra-app` |
 | [0011](0011-ui-core-purity.md) | `tantra-ui-core` purity: TUI manifest source injection, manifest-only run, wasm CI job remain (medium, narrowed) | `tantra-ui-core` |
 | [0012](0012-deduplicate-ui-core-sizing-fees-and-add-dossier-primitives.md) | `tantra ask` still bypasses `AcpClient`; TUI SIP fan chart and wasm sizing/fee exposure remain (medium, narrowed; plan `0012`, root plan `0024`) | `tantra-ui-core`, `tantra-ui-charts`, `tantra-app` |
 | [0014](0014-ask-backtest-python-synthetic-bars.md) | `tantra ask` explicit-symbol backtests run via runtime `/api/v2/backtests` (tantra-runtime `36f1d09`); named universes + rebalance cadence still unavailable, blocked on tantra-runtime gap 0056 (high; root gap 0012) | `tantra-app` `backtest_gen.rs` |
+| [0018](0018-cli-output-contract-and-offline-gate.md) | CLI `--output`/exit-code contract, `--offline` fixture gate, completions, and shared `DisplayBlock`/`CommandSpec` | `tantra-ui-core`, `tantra-app` |
 
 ## Closed
 

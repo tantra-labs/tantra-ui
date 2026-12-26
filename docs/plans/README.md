@@ -11,12 +11,12 @@ Per workspace rule `.agents/rules/gap-tracking.md`:
 |---|-------|--------------|--------|
 | [0002](0002-quantcept-web-ux-reference.md) | UX reference for the `AgentChat` tab, captured from a live product session | `tantra-ui` | Live product UX reference |
 | [0007](0007-agent-desk-ui-wiring-and-winning-trade-flow.md) | Agent Desk UI Wiring & Winning-Trade Flow — 14-persona roster + lenses across CLI/TUI/web, and the risk-gated screen → desk → trade-plan → place → monitor → journal journey | `tantra-cli`, `tantra-tui`, `tantra-ui-app` | Proposed — docs/design/plan only; depends on `tantra-agent` plan 0012 (persona roster) and implemented plan 0003 (result blocks) |
-| [0011](0011-design-review-2026-11.md) | tantra-ui design review (2026-11): honest data, thin-client CLI, robust TUI & distribution (gaps 0008-0011, R1-R9) | `tantra-ui` | Proposed (2026-11-23) |
 
 ## Implemented Plans
 
 | # | Title | Target Scope | Implemented In |
 |---|-------|--------------|----------------|
+| 0011 | tantra-ui design review (2026-11): honest data, thin-client CLI, robust TUI & distribution | `tantra-ui` | Retired 2026-12-26 (root plan 0027 step 27): gaps 0008/0010 closed (0009/0011 remain open); R1/R3 landed in Steps 17/20; R2/R4 covered by root plans 0022/0026; R5–R9 filed as gap `0018`. |
 | 0012 | Research dossier view-models and TUI/CLI parity | `tantra-ui-core`, `tantra-ui-charts`, `tantra-ui-wasm`, `tantra-app` | Closed 2026-12-21: slices A–C2 (`e6a9530`…`47a166a`). One export left, wasm `marginRequired`: gap 0012. |
 | 0001 | Building `tantra-cli` / `tantra-tui` / `tantra-highlight` from the `artha` design work | `tantra-cli`, `tantra-tui` | Implemented — crate build-out complete (`tantra-highlight` lexer, `tantra-tui` `TuiApp`/`ActiveTab`/`run_terminal`, `tantra-cli` `CliArgs`/`Command` + runner). `Ask`/`Chat`/`Tui` are wired to real LLM providers (`CandleGgufProvider` in-process, OpenAI-compatible endpoints) via `tantra-agent-llm`; CLI `scan` closed via gap 0001. Plan doc cleaned up from `docs/plans/`. |
 | 0003 | MCP Gateway UI/CLI Integration, Result Block Rendering, and Client Configs | `tantra-cli`, `tantra-tui` | Implemented (`d60d840`, 2026-11-15; `DisplayBlock::Chart.series` plotting landed `1cdf093` on 2026-11-24 with `tantra-agent` gap 0009) — `tantra-cli/src/block_render.rs` ANSI block renderer (Table/MetricGrid/Chart/Alert over `DisplayBlock`), `tantra tools search\|describe\|call` gateway commands (wired to `tantra-agent-mcp` `McpServer`), `tantra mcp config --client <claude-code\|cursor\|vscode\|gemini>` exporter (via `ManifestGenerator`), `tantra-tui/src/result_block.rs` `ResultBlockWidget` (ratatui); 8 new tests (cli 79 / tui 33). Plan doc cleaned up from `docs/plans/`. |
