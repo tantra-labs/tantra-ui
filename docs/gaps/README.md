@@ -7,13 +7,13 @@ Every gap filed in this repo, newest last. See
 
 | # | Title | Area |
 | :--- | :--- | :--- |
-| [0017](0017-overlay-scene-pine-visual-primitives.md) | Extend `OverlayScene` & `scene_projector` with Pine-equivalent visual primitives (`bar_colors`, `bg_spans`, `fills`, plot styles, shapes, `tables`) | `tantra-ui-core`, `tantra-app` (TUI) |
 | [0018](0018-cli-output-contract-and-offline-gate.md) | CLI `--output`/exit-code contract, `--offline` fixture gate, completions, and shared `DisplayBlock`/`CommandSpec` | `tantra-ui-core`, `tantra-app` |
 
 ## Closed
 
 | # | Title | Area | Resolution |
 | :--- | :--- | :--- | :--- |
+| 0017 | Extend `OverlayScene` & `scene_projector` with Pine-equivalent visual primitives (`bar_colors`, `bg_spans`, `fills`, plot styles, shapes, `tables`) | `tantra-ui-core`, `tantra-app` (TUI) | Closed 2026-12-27 (root plan 0027 step 43): added validated `ColorSpec`, `PlotStyle`/`color`/`point_colors`/`line_width`/`dashed`/`pane_id` on `ChartSeries`, `MarkerShape`/`MarkerLocation`/`text`/`color` on `SignalMarker`, `BarColorOverride`/`BackgroundSpan`/`SeriesFillSpec`/`HudTableSpec` + `OverlayScene::validate` (`#[serde(default, skip_serializing_if)]`), updated `scene_projector` + TUI `StrategyLab`, `charts_scene_test`/`scene_projector_test`/`charts_python_scene_contract_test` + `wasm32` + `make prod` green. |
 | 0009 | TUI resize & bracketed paste, panic guard, and async event loop | `tantra-app` | Closed 2026-12-27 (root plan 0027 step 36): `Event::Resize` viewport/redraw + `EnableBracketedPaste` / `Event::Paste` (`terminal.rs`, `app.rs`), `tui_resize_paste_test` (4/4), `tui_terminal_guard_test` (3/3), `make prod`. (Manual pty smoke test in root gap 0034.) |
 | 0011 | `tantra-ui-core` purity, manifest-only strategy execution, and wasm32 CI | `tantra-ui-core`, `tantra-app` | Closed 2026-12-27 (root plan 0027 step 36): `StrategyBridge::find_strategy_in` + `run_backtest_with_descriptor` for manifest-only strategies, `wasm` CI job green (`cargo check -p tantra-ui-core --target wasm32-unknown-unknown --profile prod`), `manifest_only_strategy_can_be_found_and_run` passes. |
 | 0012 | `tantra-ui-wasm` `marginRequired` export & dossier/payoff primitives | `tantra-ui-core`, `tantra-ui-charts`, `tantra-ui-wasm` | Closed 2026-12-27 (root plan 0027 step 36): `marginRequired` (`margin_required_js` / `margin_required_pct`, exact `Decimal`) in `tantra-ui-wasm` (`margin_test` 5/5, `wasm32` check green). |

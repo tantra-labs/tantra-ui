@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::charts::axis::ChartRange;
 use crate::charts::candle::GeometryError;
+use crate::charts::color::ColorSpec;
 use crate::charts::levels::price_to_row;
 
 /// Side of a signal marker.
@@ -40,8 +41,42 @@ pub enum MarkerKind {
     ElephantBar,
 }
 
+/// Explicit glyph shape for a signal marker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum MarkerShape {
+    /// Upward arrow.
+    ArrowUp,
+    /// Downward arrow.
+    ArrowDown,
+    /// Filled circle.
+    Circle,
+    /// Cross / X mark.
+    Cross,
+    /// Diamond.
+    Diamond,
+    /// Upward triangle.
+    TriangleUp,
+    /// Downward triangle.
+    TriangleDown,
+    /// Text label badge.
+    Label,
+}
+
+/// Vertical anchor placement for a signal marker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum MarkerLocation {
+    /// Place above the bar high.
+    AboveBar,
+    /// Place below the bar low.
+    BelowBar,
+    /// Place at the exact marker price.
+    Price,
+}
+
 /// A signal marker anchored at a price and a candle index.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct SignalMarker {
     /// Marker price.
     pub price: Decimal,
@@ -51,6 +86,18 @@ pub struct SignalMarker {
     pub side: MarkerSide,
     /// Signal kind.
     pub kind: MarkerKind,
+    /// Optional explicit glyph shape.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<MarkerShape>,
+    /// Optional vertical placement.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<MarkerLocation>,
+    /// Optional short display text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// Optional color override.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<ColorSpec>,
 }
 
 impl SignalMarker {
@@ -61,6 +108,10 @@ impl SignalMarker {
             index,
             side,
             kind,
+            shape: None,
+            location: None,
+            text: None,
+            color: None,
         }
     }
 

@@ -6,10 +6,18 @@
 //! - Interactive parameter tweaks producing non-zero KPI deltas
 
 use rust_decimal::Decimal;
-use tantra_ui_core::charts::scene::SceneLayerGroup;
+use tantra_ui_core::charts::color::ColorSpec;
+use tantra_ui_core::charts::markers::{
+    MarkerKind, MarkerLocation, MarkerShape, MarkerSide, SignalMarker,
+};
+use tantra_ui_core::charts::scene::{
+    BackgroundSpan, BarColorOverride, HudTableCell, HudTableRow, HudTableSpec, OverlayScene,
+    SceneLayerGroup, SeriesFillSpec, TablePosition,
+};
+use tantra_ui_core::charts::series::{ChartPoint, ChartSeries, PlotStyle};
 use tantra_ui_core::{
-    OFFLINE_SEEDED_FIXTURE_SOURCE, StrategyLoopConfig, evaluate_offline_strategy_loop,
-    format_strategy_loop_cli_report, render_penetration_histogram_ascii,
+    LoopCandle, OFFLINE_SEEDED_FIXTURE_SOURCE, StrategyLoopConfig, evaluate_offline_strategy_loop,
+    format_strategy_loop_cli_report, project_overlay_scene, render_penetration_histogram_ascii,
 };
 
 #[test]
@@ -127,4 +135,122 @@ fn ascii_formatters_render_penetration_histogram_and_report() {
     assert!(report.contains("Stop-Hunt Buffer Benchmark"));
     assert!(report.contains("Parameter Sweep Leaderboard"));
     assert!(report.contains("Hedge Recommendation"));
+}
+
+#[test]
+fn projects_pane_id_routing_and_pine_visual_primitives() {
+    let candles = vec![
+        LoopCandle {
+            index: 0,
+            timestamp: "t0".into(),
+            open: Decimal::from(100),
+            high: Decimal::from(105),
+            low: Decimal::from(98),
+            close: Decimal::from(104),
+            volume: Decimal::from(1000),
+        },
+        LoopCandle {
+            index: 1,
+            timestamp: "t1".into(),
+            open: Decimal::from(104),
+            high: Decimal::from(108),
+            low: Decimal::from(102),
+            close: Decimal::from(107),
+            volume: Decimal::from(1200),
+        },
+    ];
+
+    let mut scene = OverlayScene::new("pine_test", "NSE:INFY", "5m");
+
+    // Series named "RSI(14)" normally routes to subpane, but pane_id = "price" forces overlay.
+    let mut rsi_overlay = ChartSeries::new(
+        "RSI(14)",
+        vec![
+            ChartPoint::new(Decimal::ZERO, Decimal::from(101)),
+            ChartPoint::new(Decimal::ONE, Decimal::from(106)),
+        ],
+    );
+    rsi_overlay.pane_id = Some("price".to_string());
+    rsi_overlay.style = Some(PlotStyle::Step);
+    rsi_overlay.color = Some(ColorSpec::parse("accent").unwrap());
+    scene.indicators.push(rsi_overlay);
+
+    // Series named "EMA(20)" normally routes to overlay, but pane_id = "oscillator" forces subpane.
+    let mut ema_sub = ChartSeries::new(
+        "EMA(20)",
+        vec![
+            ChartPoint::new(Decimal::ZERO, Decimal::from(40)),
+            ChartPoint::new(Decimal::ONE, Decimal::from(60)),
+        ],
+    );
+    ema_sub.pane_id = Some("oscillator".to_string());
+    ema_sub.style = Some(PlotStyle::Histogram);
+    scene.indicators.push(ema_sub);
+
+    let mut sig = SignalMarker::new(Decimal::from(104), 0, MarkerSide::Buy, MarkerKind::Breakout);
+    sig.shape = Some(MarkerShape::Diamond);
+    sig.location = Some(MarkerLocation::BelowBar);
+    sig.text = Some("Breakout".to_string());
+    sig.color = Some(ColorSpec::parse("#14C290").unwrap());
+    scene.signals.push(sig);
+
+    scene.bar_colors.push(BarColorOverride {
+        bar_index: 1,
+        body: Some(ColorSpec::parse("warning").unwrap()),
+        wick: None,
+        border: None,
+        priority: 5,
+    });
+    scene.bg_spans.push(BackgroundSpan {
+        x0: Decimal::ZERO,
+        x1: Decimal::ONE,
+        color: ColorSpec::parse("info").unwrap(),
+        opacity: Decimal::new(2, 1),
+    });
+    scene.fills.push(SeriesFillSpec {
+        upper_series: "RSI(14)".to_string(),
+        lower_series: "EMA(20)".to_string(),
+        color_up: ColorSpec::parse("bull").unwrap(),
+        color_down: None,
+        opacity: Decimal::new(1, 1),
+    });
+    scene.tables.push(HudTableSpec {
+        position: TablePosition::TopLeft,
+        rows: vec![HudTableRow {
+            cells: vec![HudTableCell {
+                text: "HUD".to_string(),
+                color: Some(ColorSpec::parse("neutral").unwrap()),
+                bg_color: None,
+            }],
+        }],
+    });
+
+    let projected = project_overlay_scene(&candles, &scene);
+    assert_eq!(projected.overlay_traces.len(), 1);
+    assert_eq!(projected.overlay_traces[0].name, "RSI(14)");
+    assert_eq!(projected.overlay_traces[0].style, Some(PlotStyle::Step));
+    assert_eq!(
+        projected.overlay_traces[0].pane_id.as_deref(),
+        Some("price")
+    );
+
+    assert_eq!(projected.subpane_traces.len(), 1);
+    assert_eq!(projected.subpane_traces[0].name, "EMA(20)");
+    assert_eq!(
+        projected.subpane_traces[0].style,
+        Some(PlotStyle::Histogram)
+    );
+
+    assert_eq!(projected.signals.len(), 1);
+    assert_eq!(projected.signals[0].glyph, "◆");
+    assert_eq!(projected.signals[0].label, "◆ Breakout");
+    assert_eq!(
+        projected.signals[0].color.as_ref().map(ColorSpec::as_str),
+        Some("#14C290")
+    );
+
+    assert_eq!(projected.bar_colors.len(), 1);
+    assert_eq!(projected.bg_spans.len(), 1);
+    assert_eq!(projected.fills.len(), 1);
+    assert_eq!(projected.tables.len(), 1);
 }

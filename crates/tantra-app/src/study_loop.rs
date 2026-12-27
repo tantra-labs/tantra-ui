@@ -91,6 +91,7 @@ fn entry_mode_str(m: LoopEntryTriggerMode) -> &'static str {
         LoopEntryTriggerMode::ZoneTouchClose => "zone_touch_close",
         LoopEntryTriggerMode::RejectionWick => "rejection_wick",
         LoopEntryTriggerMode::OrbBreakout => "orb_breakout",
+        LoopEntryTriggerMode::MammothFootprint => "mammoth_footprint",
     }
 }
 
@@ -512,6 +513,9 @@ fn evaluate_live_server(
         trend_adx_min: None,
         min_opposing_rr: None,
         use_option_chain: true,
+        stop_invalidation_mode: None,
+        partial_ladder: None,
+        sweep_probation_bars: None,
     };
 
     let eval_resp: StrategyLoopResponse = client

@@ -14,7 +14,9 @@ use ratatui::widgets::canvas::{Canvas, Line as CanvasLine, Rectangle};
 use ratatui::widgets::{Paragraph, Row, Sparkline, Table, Wrap};
 use rust_decimal::Decimal;
 use rust_decimal::prelude::ToPrimitive;
-use tantra_ui_core::charts::scene::HintSeverity;
+use tantra_ui_core::charts::color::ColorSpec;
+use tantra_ui_core::charts::scene::{BarColorOverride, HintSeverity, TablePosition};
+use tantra_ui_core::charts::series::PlotStyle;
 use tantra_ui_core::{CanvasStrokeKind, CanvasTone, StrategyLoopViewModel, format_signed_r};
 
 use crate::tui::app::{StrategyLabDetailView, TuiApp};
@@ -36,6 +38,32 @@ fn tone_to_color(tone: CanvasTone) -> Color {
         CanvasTone::Neutral => theme::TEXT,
         CanvasTone::Muted => theme::TEXT_MUTED,
     }
+}
+
+fn color_spec_to_color(spec: &ColorSpec) -> Color {
+    match spec.as_str() {
+        "bull" | "positive" => theme::SUCCESS,
+        "bear" | "critical" => theme::ERROR,
+        "accent" => theme::ACCENT,
+        "warning" => theme::WARNING,
+        "neutral" => theme::TEXT,
+        "muted" => theme::TEXT_MUTED,
+        "info" => theme::INFO,
+        _ => match spec.to_rgb() {
+            Some((r, g, b)) => Color::Rgb(r, g, b),
+            None => theme::TEXT,
+        },
+    }
+}
+
+fn bar_color_override_for(
+    overrides: &[BarColorOverride],
+    bar_index: usize,
+) -> Option<&BarColorOverride> {
+    overrides
+        .iter()
+        .filter(|o| o.bar_index == bar_index)
+        .max_by_key(|o| o.priority)
 }
 
 /// Draw the full Strategy Lab / Chart workstation view.
@@ -202,6 +230,20 @@ fn draw_price_canvas(
         .x_bounds([x_min, x_max])
         .y_bounds([y_min, y_max])
         .paint(|ctx| {
+            // Background highlight spans (`bgcolor`)
+            for span in &proj.bg_spans {
+                let sx0 = coord_f64(span.x0);
+                let sx1 = coord_f64(span.x1);
+                let color = color_spec_to_color(&span.color);
+                ctx.draw(&Rectangle {
+                    x: sx0,
+                    y: y_min,
+                    width: (sx1 - sx0).max(0.5),
+                    height: (y_max - y_min).max(0.01),
+                    color,
+                });
+            }
+
             // Layer 2: Contextual zone bands & equilibrium levels
             for band in &proj.bands {
                 let bx0 = coord_f64(band.x0);
@@ -249,35 +291,107 @@ fn draw_price_canvas(
                 }
             }
 
-            // Layer 4 (Main-pane overlay): EMA / VWAP
+            // Layer 4 (Main-pane overlay): EMA / VWAP / custom plot styles
             for trace in &proj.overlay_traces {
-                for &(x0, y0, x1, y1) in &trace.segments {
-                    ctx.draw(&CanvasLine {
-                        x1: coord_f64(x0),
-                        y1: coord_f64(y0),
-                        x2: coord_f64(x1),
-                        y2: coord_f64(y1),
-                        color: theme::PRIMARY,
-                    });
+                let trace_color = trace
+                    .color
+                    .as_ref()
+                    .map(color_spec_to_color)
+                    .unwrap_or(theme::PRIMARY);
+                match trace.style.unwrap_or(PlotStyle::Line) {
+                    PlotStyle::Step => {
+                        for &(x0, y0, x1, y1) in &trace.segments {
+                            let fx0 = coord_f64(x0);
+                            let fy0 = coord_f64(y0);
+                            let fx1 = coord_f64(x1);
+                            let fy1 = coord_f64(y1);
+                            ctx.draw(&CanvasLine {
+                                x1: fx0,
+                                y1: fy0,
+                                x2: fx1,
+                                y2: fy0,
+                                color: trace_color,
+                            });
+                            ctx.draw(&CanvasLine {
+                                x1: fx1,
+                                y1: fy0,
+                                x2: fx1,
+                                y2: fy1,
+                                color: trace_color,
+                            });
+                        }
+                    }
+                    PlotStyle::Histogram | PlotStyle::Column => {
+                        for &(x0, y0, x1, y1) in &trace.segments {
+                            ctx.draw(&CanvasLine {
+                                x1: coord_f64(x0),
+                                y1: y_min,
+                                x2: coord_f64(x0),
+                                y2: coord_f64(y0),
+                                color: trace_color,
+                            });
+                            ctx.draw(&CanvasLine {
+                                x1: coord_f64(x1),
+                                y1: y_min,
+                                x2: coord_f64(x1),
+                                y2: coord_f64(y1),
+                                color: trace_color,
+                            });
+                        }
+                    }
+                    PlotStyle::Circles => {
+                        for &(x0, y0, x1, y1) in &trace.segments {
+                            ctx.print(
+                                coord_f64(x0),
+                                coord_f64(y0),
+                                Span::styled("●", Style::default().fg(trace_color)),
+                            );
+                            ctx.print(
+                                coord_f64(x1),
+                                coord_f64(y1),
+                                Span::styled("●", Style::default().fg(trace_color)),
+                            );
+                        }
+                    }
+                    PlotStyle::Line | PlotStyle::LineBr | PlotStyle::Area => {
+                        for &(x0, y0, x1, y1) in &trace.segments {
+                            ctx.draw(&CanvasLine {
+                                x1: coord_f64(x0),
+                                y1: coord_f64(y0),
+                                x2: coord_f64(x1),
+                                y2: coord_f64(y1),
+                                color: trace_color,
+                            });
+                        }
+                    }
                 }
             }
 
             ctx.layer();
 
-            // Candlesticks (wicks + bodies)
+            // Candlesticks (wicks + bodies, respecting `barcolor` overrides)
             for c in &proj.candles {
                 let x = c.index as f64;
-                let color = if c.is_bullish {
+                let default_color = if c.is_bullish {
                     theme::SUCCESS
                 } else {
                     theme::ERROR
                 };
+                let bar_ov = bar_color_override_for(&proj.bar_colors, c.index);
+                let wick_color = bar_ov
+                    .and_then(|o| o.wick.as_ref())
+                    .map(color_spec_to_color)
+                    .unwrap_or(default_color);
+                let body_color = bar_ov
+                    .and_then(|o| o.body.as_ref())
+                    .map(color_spec_to_color)
+                    .unwrap_or(default_color);
                 ctx.draw(&CanvasLine {
                     x1: x,
                     y1: coord_f64(c.low),
                     x2: x,
                     y2: coord_f64(c.high),
-                    color,
+                    color: wick_color,
                 });
                 let body_lo = coord_f64(c.open.min(c.close));
                 let body_hi = coord_f64(c.open.max(c.close));
@@ -286,7 +400,7 @@ fn draw_price_canvas(
                     y: body_lo,
                     width: 0.56,
                     height: (body_hi - body_lo).max((y_max - y_min) * 0.008),
-                    color,
+                    color: body_color,
                 });
             }
 
@@ -360,7 +474,11 @@ fn draw_price_canvas(
 
             // Layer 1a: Signals (`▲`, `▼`, `◆`, `✓`, `★`)
             for sig in &proj.signals {
-                let color = tone_to_color(sig.tone);
+                let color = sig
+                    .color
+                    .as_ref()
+                    .map(color_spec_to_color)
+                    .unwrap_or_else(|| tone_to_color(sig.tone));
                 ctx.print(
                     coord_f64(sig.x),
                     coord_f64(sig.y),
@@ -369,6 +487,45 @@ fn draw_price_canvas(
                         Style::default().fg(color).add_modifier(Modifier::BOLD),
                     ),
                 );
+            }
+
+            // On-chart HUD tables (`table.new`)
+            let y_span = (y_max - y_min).max(1.0);
+            let x_span = (x_max - x_min).max(1.0);
+            for table in &proj.tables {
+                let base_x = match table.position {
+                    TablePosition::TopLeft | TablePosition::BottomLeft => x_min + x_span * 0.02,
+                    TablePosition::TopRight | TablePosition::BottomRight => x_max - x_span * 0.28,
+                };
+                let is_top = matches!(
+                    table.position,
+                    TablePosition::TopLeft | TablePosition::TopRight
+                );
+                for (row_idx, row) in table.rows.iter().enumerate() {
+                    let row_y = if is_top {
+                        y_max - y_span * (0.06 * (row_idx as f64 + 1.0))
+                    } else {
+                        y_min + y_span * (0.06 * (table.rows.len().saturating_sub(row_idx) as f64))
+                    };
+                    let spans: Vec<Span<'static>> = row
+                        .cells
+                        .iter()
+                        .enumerate()
+                        .flat_map(|(i, cell)| {
+                            let mut style = Style::default().fg(cell
+                                .color
+                                .as_ref()
+                                .map(color_spec_to_color)
+                                .unwrap_or(theme::TEXT));
+                            if let Some(bg) = cell.bg_color.as_ref() {
+                                style = style.bg(color_spec_to_color(bg));
+                            }
+                            let sep = if i == 0 { "" } else { " | " };
+                            vec![Span::raw(sep), Span::styled(cell.text.clone(), style)]
+                        })
+                        .collect();
+                    ctx.print(base_x, row_y, Line::from(spans));
+                }
             }
 
             // Layer 5: Hint pins (`●`, `★`, `▲`, `✖`) with active cursor marker `▶`

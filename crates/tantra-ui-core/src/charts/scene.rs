@@ -15,11 +15,19 @@ use serde::{Deserialize, Serialize};
 
 use crate::charts::axis::ChartRange;
 use crate::charts::candle::GeometryError;
+use crate::charts::color::ColorSpec;
 use crate::charts::levels::{LevelLine, price_to_row};
 use crate::charts::markers::{MarkerSide, SignalMarker};
 use crate::charts::series::ChartSeries;
 use crate::charts::stops::StopLine;
 use crate::charts::zones::ZoneBand;
+
+/// Maximum number of elements allowed in any single [`OverlayScene`] collection.
+pub const MAX_SCENE_COLLECTION_LEN: usize = 10_000;
+/// Maximum number of rows allowed in a [`HudTableSpec`].
+pub const MAX_HUD_TABLE_ROWS: usize = 64;
+/// Maximum number of cells allowed in a [`HudTableRow`].
+pub const MAX_HUD_TABLE_CELLS: usize = 32;
 
 /// Six top-level primitive layer groups in an [`OverlayScene`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
@@ -394,6 +402,97 @@ pub struct SceneLayerCounts {
     pub hedges: usize,
 }
 
+/// Per-bar candlestick color override (`barcolor` primitive).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct BarColorOverride {
+    /// 0-based candle index.
+    pub bar_index: usize,
+    /// Optional candle body color.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<ColorSpec>,
+    /// Optional candle wick color.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wick: Option<ColorSpec>,
+    /// Optional candle border color.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub border: Option<ColorSpec>,
+    /// Priority when multiple overrides target the same bar (higher wins).
+    #[serde(default)]
+    pub priority: u8,
+}
+
+/// Vertical background highlight span (`bgcolor` primitive).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct BackgroundSpan {
+    /// Left bar coordinate (`<= x1`).
+    pub x0: Decimal,
+    /// Right bar coordinate (`>= x0`).
+    pub x1: Decimal,
+    /// Fill color.
+    pub color: ColorSpec,
+    /// Opacity in `[0, 1]`.
+    pub opacity: Decimal,
+}
+
+/// Shaded fill between two named indicator series (`fill` primitive).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct SeriesFillSpec {
+    /// Name of the upper series.
+    pub upper_series: String,
+    /// Name of the lower series.
+    pub lower_series: String,
+    /// Fill color when `upper >= lower`.
+    pub color_up: ColorSpec,
+    /// Optional fill color when `upper < lower`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_down: Option<ColorSpec>,
+    /// Opacity in `[0, 1]`.
+    pub opacity: Decimal,
+}
+
+/// Corner placement for an on-chart HUD table (`table.new` primitive).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TablePosition {
+    /// Top-left corner.
+    TopLeft,
+    /// Top-right corner.
+    TopRight,
+    /// Bottom-left corner.
+    BottomLeft,
+    /// Bottom-right corner.
+    BottomRight,
+}
+
+/// Single cell inside a [`HudTableRow`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct HudTableCell {
+    /// Cell display text.
+    pub text: String,
+    /// Optional foreground text color.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<ColorSpec>,
+    /// Optional background fill color.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bg_color: Option<ColorSpec>,
+}
+
+/// Single row inside a [`HudTableSpec`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct HudTableRow {
+    /// Ordered cells in this row.
+    pub cells: Vec<HudTableCell>,
+}
+
+/// On-chart summary HUD table (`table.new` primitive).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct HudTableSpec {
+    /// Corner anchor position.
+    pub position: TablePosition,
+    /// Ordered table rows.
+    pub rows: Vec<HudTableRow>,
+}
+
 /// Unified 6-layer interactive overlay scene shared across Web, TUI, and CLI.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct OverlayScene {
@@ -430,6 +529,18 @@ pub struct OverlayScene {
     /// Layer 6: F&O / Commodity hedge strike overlays.
     #[serde(default)]
     pub hedges: Vec<HedgeLevelOverlay>,
+    /// Per-bar candlestick color overrides (`barcolor`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bar_colors: Vec<BarColorOverride>,
+    /// Vertical background highlight spans (`bgcolor`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bg_spans: Vec<BackgroundSpan>,
+    /// Shaded fills between indicator series (`fill`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fills: Vec<SeriesFillSpec>,
+    /// On-chart summary HUD tables (`table.new`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tables: Vec<HudTableSpec>,
 }
 
 impl OverlayScene {
@@ -452,7 +563,77 @@ impl OverlayScene {
             indicators: Vec::new(),
             hints: Vec::new(),
             hedges: Vec::new(),
+            bar_colors: Vec::new(),
+            bg_spans: Vec::new(),
+            fills: Vec::new(),
+            tables: Vec::new(),
         }
+    }
+
+    /// Validate scene invariants (bounds, opacity `[0, 1]`, line widths `1..=8`, collection caps).
+    pub fn validate(&self) -> Result<(), GeometryError> {
+        let collection_lens = [
+            self.signals.len(),
+            self.connectors.len(),
+            self.bands.len(),
+            self.levels.len(),
+            self.stops.len(),
+            self.indicators.len(),
+            self.hints.len(),
+            self.hedges.len(),
+            self.bar_colors.len(),
+            self.bg_spans.len(),
+            self.fills.len(),
+            self.tables.len(),
+        ];
+        if collection_lens
+            .iter()
+            .any(|&len| len > MAX_SCENE_COLLECTION_LEN)
+        {
+            return Err(GeometryError::InvalidGeometry);
+        }
+
+        for span in &self.bg_spans {
+            if span.x0 > span.x1 || span.opacity < Decimal::ZERO || span.opacity > Decimal::ONE {
+                return Err(GeometryError::InvalidGeometry);
+            }
+        }
+
+        for fill in &self.fills {
+            if fill.upper_series.trim().is_empty()
+                || fill.lower_series.trim().is_empty()
+                || fill.opacity < Decimal::ZERO
+                || fill.opacity > Decimal::ONE
+            {
+                return Err(GeometryError::InvalidGeometry);
+            }
+        }
+
+        for series in &self.indicators {
+            if series.points.len() > MAX_SCENE_COLLECTION_LEN
+                || series.point_colors.len() > MAX_SCENE_COLLECTION_LEN
+            {
+                return Err(GeometryError::InvalidGeometry);
+            }
+            if let Some(w) = series.line_width
+                && !(1..=8).contains(&w)
+            {
+                return Err(GeometryError::InvalidGeometry);
+            }
+        }
+
+        for table in &self.tables {
+            if table.rows.len() > MAX_HUD_TABLE_ROWS {
+                return Err(GeometryError::InvalidGeometry);
+            }
+            for row in &table.rows {
+                if row.cells.len() > MAX_HUD_TABLE_CELLS {
+                    return Err(GeometryError::InvalidGeometry);
+                }
+            }
+        }
+
+        Ok(())
     }
 
     /// Return counts per primitive group across populated vectors.
@@ -514,6 +695,22 @@ impl OverlayScene {
             } else {
                 Vec::new()
             },
+            bar_colors: if self.layers.indicators {
+                self.bar_colors.clone()
+            } else {
+                Vec::new()
+            },
+            bg_spans: if self.layers.indicators {
+                self.bg_spans.clone()
+            } else {
+                Vec::new()
+            },
+            fills: if self.layers.indicators {
+                self.fills.clone()
+            } else {
+                Vec::new()
+            },
+            tables: self.tables.clone(),
         }
     }
 

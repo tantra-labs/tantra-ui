@@ -16,13 +16,15 @@
 //! - Strictly zero floats (`f32`/`f64`) anywhere in types or arithmetic.
 
 use crate::charts::candle::Candle as ChartCandle;
+use crate::charts::color::ColorSpec;
 use crate::charts::levels::{LevelLine, LevelLineStyle};
-use crate::charts::markers::{MarkerKind, MarkerSide, SignalMarker};
+use crate::charts::markers::{MarkerKind, MarkerShape, MarkerSide, SignalMarker};
 use crate::charts::scene::{
-    HedgeLegSide, HedgeLevelOverlay, HedgeOptionKind, HintAnnotation, HintMetric, HintSeverity,
-    OverlayScene, SceneLayerCounts, SceneLayerGroup, TradeConnectorRay,
+    BackgroundSpan, BarColorOverride, HedgeLegSide, HedgeLevelOverlay, HedgeOptionKind,
+    HintAnnotation, HintMetric, HintSeverity, HudTableSpec, OverlayScene, SceneLayerCounts,
+    SceneLayerGroup, SeriesFillSpec, TradeConnectorRay,
 };
-use crate::charts::series::{ChartPoint, ChartSeries};
+use crate::charts::series::{ChartPoint, ChartSeries, PlotStyle};
 use crate::charts::stops::{StopKind, StopLine};
 use crate::charts::zones::ZoneBand;
 use rust_decimal::Decimal;
@@ -162,6 +164,8 @@ pub struct CanvasGlyph {
     pub label: String,
     pub tone: CanvasTone,
     pub kind: CanvasGlyphKind,
+    #[serde(default)]
+    pub color: Option<ColorSpec>,
 }
 
 /// Projected technical indicator trace (either main-pane overlay or sub-pane sparkline).
@@ -174,6 +178,12 @@ pub struct CanvasSeriesTrace {
     pub latest_value: Option<Decimal>,
     pub y_min: Decimal,
     pub y_max: Decimal,
+    #[serde(default)]
+    pub style: Option<PlotStyle>,
+    #[serde(default)]
+    pub color: Option<ColorSpec>,
+    #[serde(default)]
+    pub pane_id: Option<String>,
 }
 
 /// Right-axis price callout tick.
@@ -214,6 +224,14 @@ pub struct ProjectedSceneCanvas {
     pub right_axis_ticks: Vec<CanvasRightAxisTick>,
     pub layer_counts: SceneLayerCounts,
     pub layer_pills: Vec<LayerPillView>,
+    #[serde(default)]
+    pub bar_colors: Vec<BarColorOverride>,
+    #[serde(default)]
+    pub bg_spans: Vec<BackgroundSpan>,
+    #[serde(default)]
+    pub fills: Vec<SeriesFillSpec>,
+    #[serde(default)]
+    pub tables: Vec<HudTableSpec>,
 }
 
 fn is_subpane_series(name: &str) -> bool {
@@ -457,7 +475,7 @@ pub fn project_overlay_scene(candles: &[LoopCandle], scene: &OverlayScene) -> Pr
         .iter()
         .map(|s| {
             include_y(s.price);
-            let (glyph, kind, tone) = match s.kind {
+            let (default_glyph, kind, tone) = match s.kind {
                 MarkerKind::SweepSaved => ("◆", CanvasGlyphKind::SweepSaved, CanvasTone::Positive),
                 MarkerKind::Sweep => ("◆", CanvasGlyphKind::SweepSaved, CanvasTone::Warning),
                 MarkerKind::TargetHit => ("✓", CanvasGlyphKind::TargetHit, CanvasTone::Positive),
@@ -467,18 +485,34 @@ pub fn project_overlay_scene(candles: &[LoopCandle], scene: &OverlayScene) -> Pr
                     MarkerSide::Sell => ("▼", CanvasGlyphKind::SellSignal, CanvasTone::Negative),
                 },
             };
+            let glyph = match s.shape {
+                Some(MarkerShape::ArrowUp) => "▲",
+                Some(MarkerShape::ArrowDown) => "▼",
+                Some(MarkerShape::Circle) => "●",
+                Some(MarkerShape::Cross) => "✖",
+                Some(MarkerShape::Diamond) => "◆",
+                Some(MarkerShape::TriangleUp) => "△",
+                Some(MarkerShape::TriangleDown) => "▽",
+                Some(MarkerShape::Label) => "◈",
+                None => default_glyph,
+            };
             let side_txt = match s.side {
                 MarkerSide::Buy => "BUY",
                 MarkerSide::Sell => "SELL",
+            };
+            let label = match s.text.as_deref() {
+                Some(txt) if !txt.is_empty() => format!("{glyph} {txt}"),
+                _ => format!("{glyph} {side_txt} @ {}", s.price.round_dp(2)),
             };
             CanvasGlyph {
                 bar_index: s.index,
                 x: Decimal::from(s.index as i64),
                 y: s.price,
                 glyph: glyph.to_string(),
-                label: format!("{glyph} {side_txt} @ {}", s.price.round_dp(2)),
+                label,
                 tone,
                 kind,
+                color: s.color.clone(),
             }
         })
         .collect();
@@ -502,6 +536,7 @@ pub fn project_overlay_scene(candles: &[LoopCandle], scene: &OverlayScene) -> Pr
                 label: h.title.clone(),
                 tone,
                 kind: CanvasGlyphKind::HintPin,
+                color: None,
             }
         })
         .collect();
@@ -558,7 +593,11 @@ pub fn project_overlay_scene(candles: &[LoopCandle], scene: &OverlayScene) -> Pr
     let mut overlay_traces = Vec::new();
     let mut subpane_traces = Vec::new();
     for series in &visible.indicators {
-        let is_sub = is_subpane_series(&series.name);
+        let is_sub = match series.pane_id.as_deref() {
+            Some("price") => false,
+            Some(_) => true,
+            None => is_subpane_series(&series.name),
+        };
         let mut segs = Vec::with_capacity(series.points.len().saturating_sub(1));
         for pair in series.points.windows(2) {
             segs.push((pair[0].x, pair[0].y, pair[1].x, pair[1].y));
@@ -578,6 +617,9 @@ pub fn project_overlay_scene(candles: &[LoopCandle], scene: &OverlayScene) -> Pr
             latest_value: latest,
             y_min: s_min,
             y_max: s_max,
+            style: series.style,
+            color: series.color.clone(),
+            pane_id: series.pane_id.clone(),
         };
         if is_sub {
             subpane_traces.push(trace);
@@ -626,6 +668,10 @@ pub fn project_overlay_scene(candles: &[LoopCandle], scene: &OverlayScene) -> Pr
         right_axis_ticks,
         layer_counts,
         layer_pills,
+        bar_colors: visible.bar_colors,
+        bg_spans: visible.bg_spans,
+        fills: visible.fills,
+        tables: visible.tables,
     }
 }
 

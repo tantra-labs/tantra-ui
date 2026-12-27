@@ -5,6 +5,27 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::charts::axis::{AxisTicks, ChartRange, tick_positions};
+use crate::charts::color::ColorSpec;
+
+/// Visual plot style for an indicator or overlay series.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PlotStyle {
+    /// Continuous line connecting consecutive points.
+    Line,
+    /// Line with breaks (gaps on missing values).
+    LineBr,
+    /// Stepped horizontal-then-vertical line.
+    Step,
+    /// Vertical histogram bars from baseline.
+    Histogram,
+    /// Vertical column bars.
+    Column,
+    /// Filled area beneath/above the series.
+    Area,
+    /// Discrete circular markers at each point.
+    Circles,
+}
 
 /// A single x/y point in a series (both exact Decimal).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -29,6 +50,24 @@ pub struct ChartSeries {
     pub name: String,
     /// Points in display order.
     pub points: Vec<ChartPoint>,
+    /// Optional visual plot style.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style: Option<PlotStyle>,
+    /// Optional series-level color override.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<ColorSpec>,
+    /// Optional per-point color overrides aligned with `points`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub point_colors: Vec<Option<ColorSpec>>,
+    /// Optional stroke width (`1..=8`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_width: Option<u8>,
+    /// Optional dashed stroke flag.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dashed: Option<bool>,
+    /// Optional target pane identifier (e.g. `"price"` or `"rsi"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pane_id: Option<String>,
 }
 
 impl ChartSeries {
@@ -37,6 +76,12 @@ impl ChartSeries {
         Self {
             name: name.into(),
             points,
+            style: None,
+            color: None,
+            point_colors: Vec::new(),
+            line_width: None,
+            dashed: None,
+            pane_id: None,
         }
     }
 

@@ -16,6 +16,7 @@
 
 pub mod axis;
 pub mod candle;
+pub mod color;
 pub mod levels;
 pub mod markers;
 pub mod payoff;
@@ -27,15 +28,18 @@ pub mod zones;
 
 pub use axis::{AxisTicks, ChartRange, tick_positions};
 pub use candle::{Candle, CandlestickChart, GeometryError};
+pub use color::{ColorSpec, SEMANTIC_COLOR_TOKENS};
 pub use levels::{LevelLine, LevelLineStyle};
-pub use markers::{MarkerKind, MarkerSide, SignalMarker};
+pub use markers::{MarkerKind, MarkerLocation, MarkerShape, MarkerSide, SignalMarker};
 pub use payoff::{PayoffCurveGeometry, PayoffSegment, PayoffSegmentKind};
 pub use scene::{
-    AnchorPoint, ConnectorAnchors, HedgeLegSide, HedgeLevelOverlay, HedgeOptionKind,
-    HintAnnotation, HintMetric, HintSeverity, OverlayScene, SceneLayerCounts, SceneLayerGroup,
-    SceneLayerMask, TradeConnectorRay,
+    AnchorPoint, BackgroundSpan, BarColorOverride, ConnectorAnchors, HedgeLegSide,
+    HedgeLevelOverlay, HedgeOptionKind, HintAnnotation, HintMetric, HintSeverity, HudTableCell,
+    HudTableRow, HudTableSpec, MAX_HUD_TABLE_CELLS, MAX_HUD_TABLE_ROWS, MAX_SCENE_COLLECTION_LEN,
+    OverlayScene, SceneLayerCounts, SceneLayerGroup, SceneLayerMask, SeriesFillSpec, TablePosition,
+    TradeConnectorRay,
 };
-pub use series::{ChartPoint, ChartSeries, LineChart};
+pub use series::{ChartPoint, ChartSeries, LineChart, PlotStyle};
 pub use stops::{StopKind, StopLine};
 pub use theme::ChartPalette;
 pub use zones::ZoneBand;
