@@ -272,6 +272,9 @@ pub fn live_scan(
         ClientError::InvalidBase(m) => {
             CliError::Execution(format!("invalid screener server `{m}`"))
         }
+        ClientError::InvalidEgress(m) => CliError::Execution(format!(
+            "invalid egress config for screener server {base}: {m}"
+        )),
     })?;
     let rows = data["rows"].as_array().map(|r| r.len()).ok_or_else(|| {
         CliError::Execution(format!(

@@ -21,6 +21,7 @@ pub mod ask_acp;
 pub mod backtest_gen;
 pub mod block_render;
 pub mod dossier;
+pub mod egress;
 pub mod elephant;
 pub mod jobs_runtime;
 pub mod market_bars;
@@ -43,6 +44,7 @@ pub use args::{
     resolve_log_level,
 };
 pub use backtest_gen::{BacktestQuerySpec, handle_backtest_query, parse_backtest_query};
+pub use egress::{blocking_http_client_builder, build_blocking_http_client, local_runtime_egress};
 pub use elephant::run_elephant_report;
 pub use jobs_runtime::{
     AddRequest, JobRunRecord, JobsRuntime, RunDisposition, RunReceipt, TickReport, boot_recover,

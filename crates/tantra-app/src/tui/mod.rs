@@ -48,4 +48,4 @@ pub use keybindings::{Action, KeyBinding, handle_key};
 pub use layout::LayoutModel;
 pub use positioning::{EE_POSITIONING_UNAVAILABLE, positioning_panel_text};
 pub use terminal::run_terminal;
-pub use ui::draw;
+pub use ui::{draw, format_session_status_line};

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
 use tantra_agent_core::DisplayBlock;
 use tantra_core::signals::PositionIntent;
+use tantra_runtime_api::SessionStatusDto;
 use tantra_ui_core::algos::AlgoStatus;
 use tantra_ui_core::charts::scene::SceneLayerGroup;
 use tantra_ui_core::ee::ee_seed_positions;
@@ -486,6 +487,8 @@ pub struct TuiApp {
     pub price_status: crate::tui::market_feed::PriceStatus,
     /// Runtime REST base URL (scheme://host[:port]).
     pub runtime_base: String,
+    /// Broker session lease and egress status from `GET /session`.
+    pub session_status: Option<SessionStatusDto>,
     /// Dynamic analysis page state (right pane of the split Agent view).
     pub analysis: AnalysisPage,
     /// The agent chat transcript.
@@ -598,6 +601,7 @@ impl TuiApp {
             live: LiveData::new(),
             price_status: crate::tui::market_feed::PriceStatus::Idle,
             runtime_base: crate::tui::market_feed::DEFAULT_RUNTIME_BASE.to_string(),
+            session_status: None,
             analysis: AnalysisPage::default(),
             chat,
             selected_index: 0,

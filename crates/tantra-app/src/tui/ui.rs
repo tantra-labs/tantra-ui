@@ -6,6 +6,7 @@ use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{Block, BorderType, Borders, Clear, Paragraph, Row, Sparkline, Table, Wrap};
 use rust_decimal::Decimal;
+use tantra_runtime_api::SessionStatusDto;
 use tantra_ui_core::algos::AlgoStatus;
 
 use tantra_ui_core::highlight::HighlightClass;
@@ -191,7 +192,7 @@ pub fn draw(frame: &mut Frame, app: &TuiApp) {
     } else {
         draw_workspace(frame, layout.main, app);
     }
-    draw_footer(frame, layout.footer);
+    draw_footer(frame, layout.footer, app);
     if app.is_palette_open {
         draw_palette(frame, frame.area(), app);
     }
@@ -420,7 +421,25 @@ fn draw_composer(frame: &mut Frame, area: Rect, app: &TuiApp, placeholder: &str)
     );
 }
 
-fn draw_footer(frame: &mut Frame, area: Rect) {
+/// Format a concise single-line session status badge for the TUI status bar.
+pub fn format_session_status_line(status: Option<&SessionStatusDto>) -> String {
+    match status {
+        None => "session: paper".to_string(),
+        Some(s) if s.held_by_other || s.state == "held_by_other" => {
+            "session: held_by_other".to_string()
+        }
+        Some(s) if s.active => match (s.epoch, s.egress_ok) {
+            (Some(epoch), true) => format!("session: active (epoch {epoch})"),
+            (Some(epoch), false) => format!("session: active (epoch {epoch}, egress_err)"),
+            (None, true) => "session: active".to_string(),
+            (None, false) => "session: active (egress_err)".to_string(),
+        },
+        Some(s) if s.state.is_empty() || s.state == "inactive" => "session: inactive".to_string(),
+        Some(s) => format!("session: {}", s.state),
+    }
+}
+
+fn draw_footer(frame: &mut Frame, area: Rect, app: &TuiApp) {
     let area = pad(area, 2, 2, 0);
     let key = |k: &'static str| Span::styled(k, theme::fg(theme::ACCENT));
     let muted = |t: &'static str| Span::styled(t, theme::fg(theme::TEXT_MUTED));
@@ -437,11 +456,18 @@ fn draw_footer(frame: &mut Frame, area: Rect) {
         ])),
         area,
     );
+    let session_text = format_session_status_line(app.session_status.as_ref());
+    let session_style = match app.session_status.as_ref() {
+        Some(s) if s.held_by_other || !s.egress_ok => theme::fg(theme::ERROR),
+        Some(s) if s.active => theme::fg(theme::SUCCESS),
+        _ => theme::fg(theme::TEXT_MUTED),
+    };
     frame.render_widget(
-        Paragraph::new(Line::from(muted_owned(format!(
-            "v{}",
-            env!("CARGO_PKG_VERSION")
-        ))))
+        Paragraph::new(Line::from(vec![
+            Span::styled(session_text, session_style),
+            Span::raw("  "),
+            muted_owned(format!("v{}", env!("CARGO_PKG_VERSION"))),
+        ]))
         .alignment(Alignment::Right),
         area,
     );
