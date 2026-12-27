@@ -553,6 +553,10 @@ pub struct TuiApp {
     pub panes: PaneStack,
     /// Conversation turn counter (incremented per submitted prompt).
     pub turn: u64,
+    /// Current terminal viewport `(width, height)` in columns and rows.
+    pub viewport_size: (u16, u16),
+    /// Set when a resize or state change requests an explicit redraw.
+    pub needs_redraw: bool,
 }
 
 impl TuiApp {
@@ -627,6 +631,8 @@ impl TuiApp {
             tick: 0,
             panes: PaneStack::default(),
             turn: 0,
+            viewport_size: (0, 0),
+            needs_redraw: false,
         }
     }
 
@@ -1512,6 +1518,28 @@ impl TuiApp {
         }
     }
 
+    /// Update viewport dimensions on terminal resize and request a redraw.
+    pub fn on_resize(&mut self, width: u16, height: u16) {
+        self.viewport_size = (width, height);
+        self.needs_redraw = true;
+    }
+
+    /// Insert bracketed-paste text into the active prompt/input buffer.
+    pub fn on_paste(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        if self.is_palette_open {
+            self.palette_query.push_str(text);
+            self.palette_selected = 0;
+        } else if self.is_input_mode {
+            self.input_buffer.push_str(text);
+        } else if self.active_tab == ActiveTab::AgentChat {
+            self.is_input_mode = true;
+            self.input_buffer.push_str(text);
+        }
+    }
+
     /// Handle a key event through the keybinding map.
     pub fn on_key(&mut self, key: KeyEvent) {
         if key.kind == KeyEventKind::Release {
@@ -2038,10 +2066,14 @@ impl TuiApp {
         let capital = Decimal::new(1000000, 0);
         // Application boundary: the only place wall-clock time enters.
         let as_of = chrono::Utc::now();
+        let catalog: Vec<StrategyDescriptor> =
+            self.algos.iter().map(|a| a.descriptor.clone()).collect();
+        let strategy = StrategyBridge::find_strategy_in(name, &catalog)
+            .ok_or_else(|| format!("strategy '{name}' not found"))?;
         match action.kind {
             StrategyActionKind::Run => {
-                let (report, curve) = StrategyBridge::run_backtest_with_curve(
-                    name, symbol, bars, None, capital, as_of,
+                let (report, curve) = StrategyBridge::run_backtest_with_curve_for(
+                    &strategy, symbol, bars, None, capital, as_of,
                 )?;
                 let pnl_sign = if report.net_pnl >= Decimal::ZERO {
                     "+"
@@ -2061,10 +2093,11 @@ impl TuiApp {
                 Ok(msg)
             }
             StrategyActionKind::Tune => {
-                let opt =
-                    StrategyBridge::tune_strategy(name, symbol, bars, capital, "sharpe", as_of)?;
-                let (report, curve) = StrategyBridge::run_backtest_with_curve(
-                    name,
+                let opt = StrategyBridge::tune_strategy_for(
+                    &strategy, symbol, bars, capital, "sharpe", as_of,
+                )?;
+                let (report, curve) = StrategyBridge::run_backtest_with_curve_for(
+                    &strategy,
                     symbol,
                     bars,
                     Some(&opt.tuned_params),
@@ -2084,8 +2117,8 @@ impl TuiApp {
             }
             StrategyActionKind::Suggest => {
                 let risk_pct = Decimal::new(10, 1);
-                let sugg = StrategyBridge::generate_trade_suggestion(
-                    name, symbol, bars, capital, risk_pct, as_of,
+                let sugg = StrategyBridge::generate_trade_suggestion_for(
+                    &strategy, symbol, bars, capital, risk_pct, as_of,
                 )?;
                 let msg = format!(
                     "Optimal trade suggestion for '{name}' on {symbol}: {} at ₹{:.2} (SL: ₹{:.2}, T1: ₹{:.2}, Size: {} units).",

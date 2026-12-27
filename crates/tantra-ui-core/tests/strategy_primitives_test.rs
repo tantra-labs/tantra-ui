@@ -312,3 +312,60 @@ fn parse_manifest_is_pure_and_typed() {
     assert!(StrategyBridge::parse_manifest("name = \"a\"").is_ok());
     assert!(StrategyBridge::parse_manifest("garbage = [").is_err());
 }
+
+#[test]
+fn manifest_only_strategy_can_be_found_and_run() {
+    let manifest_toml = r#"
+name = "custom_momentum_manifest"
+version = "0.2.0"
+description = "Manifest-only parameterized strategy"
+
+[params]
+fast_period = 5
+slow_period = 15
+"#;
+    let manifest = StrategyBridge::parse_manifest(manifest_toml).unwrap();
+    assert_eq!(manifest.source, StrategySourceKind::Manifest);
+
+    let catalog = vec![manifest];
+    let found = StrategyBridge::find_strategy_in("custom_momentum_manifest", &catalog)
+        .expect("manifest-only strategy must be found in catalog");
+    assert_eq!(found.id, "custom_momentum_manifest");
+
+    let bars = synthetic_test_bars("NSE:RELIANCE-EQ", 60);
+    let capital = Decimal::new(1_000_000, 0);
+    let report = StrategyBridge::run_backtest_with_descriptor(
+        &found,
+        "NSE:RELIANCE-EQ",
+        &bars,
+        None,
+        capital,
+        Utc::now(),
+    )
+    .expect("manifest-only strategy must execute");
+    assert_eq!(report.initial_capital, capital);
+    assert!(report.total_trades >= 1);
+
+    let (curve_report, curve) = StrategyBridge::run_backtest_with_curve_for(
+        &found,
+        "NSE:RELIANCE-EQ",
+        &bars,
+        None,
+        capital,
+        Utc::now(),
+    )
+    .expect("manifest-only strategy curve must execute");
+    assert_eq!(curve_report.total_trades, report.total_trades);
+    assert!(!curve.is_empty());
+
+    let opt = StrategyBridge::tune_strategy_for(
+        &found,
+        "NSE:RELIANCE-EQ",
+        &bars,
+        capital,
+        "sharpe",
+        Utc::now(),
+    )
+    .expect("manifest-only strategy must tune");
+    assert_eq!(opt.strategy_id, "custom_momentum_manifest");
+}

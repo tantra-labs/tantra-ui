@@ -2120,8 +2120,16 @@ fn run_strategy(args: &StrategyArgs) -> Result<CommandOutcome, CliError> {
                 run_args.server.as_deref(),
             )
             .map_err(CliError::Execution)?;
-            let report = StrategyBridge::run_backtest(
-                &run_args.name,
+            let catalog = crate::strategy_source_fs::discover_with_fs(
+                &crate::strategy_source_fs::FsStrategySource::default(),
+            )
+            .unwrap_or_else(|_| StrategyBridge::discover_strategies());
+            let strategy =
+                StrategyBridge::find_strategy_in(&run_args.name, &catalog).ok_or_else(|| {
+                    CliError::Execution(format!("strategy '{}' not found", run_args.name))
+                })?;
+            let report = StrategyBridge::run_backtest_with_descriptor(
+                &strategy,
                 &run_args.symbol,
                 &bars,
                 params_map.as_ref(),

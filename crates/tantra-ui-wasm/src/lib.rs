@@ -42,9 +42,9 @@ pub use analytics::{
 pub use bindings::{ApiError, ApiResult, Bindings};
 #[cfg(feature = "browser")]
 pub use browser_bindings::{
-    beta_js, conditional_value_at_risk_js, correlation_js, ema_js, max_drawdown_js, order_fees_js,
-    realized_volatility_js, round_trip_fees_js, rsi_js, sharpe_ratio_js, sma_js, tracking_error_js,
-    value_at_risk_js,
+    beta_js, conditional_value_at_risk_js, correlation_js, ema_js, margin_required_js,
+    max_drawdown_js, order_fees_js, realized_volatility_js, round_trip_fees_js, rsi_js,
+    sharpe_ratio_js, sma_js, tracking_error_js, value_at_risk_js,
 };
 #[cfg(feature = "browser")]
 pub use charts::canvas::engine::{CanvasEngine, ChartId, SeriesKind, SeriesStyle};
@@ -63,7 +63,7 @@ pub use costs::{
     position_size_json, round_trip_fees, round_trip_fees_str,
 };
 pub use indicators::{adx, atr, bollinger, ema, macd, rsi, sma, stochastic};
-pub use margin::margin_required;
+pub use margin::{margin_required, margin_required_pct};
 pub use pairing::pair_series;
 pub use paper::PaperSession;
 pub use payoff::{OptionType, payoff};

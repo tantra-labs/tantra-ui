@@ -421,3 +421,10 @@ pub fn simulate_equal_weight_lot_sip_js(
 ) -> Result<String, JsValue> {
     ledger_bindings::simulate_lot_sip_json(initial_cash, sessions_json, config_json).map_err(js_err)
 }
+
+/// JS-facing margin required: `(notional * margin_pct / 100)` using exact `Decimal`.
+/// Rejects invalid or negative inputs with `JsValue::from_str`.
+#[wasm_bindgen(js_name = marginRequired)]
+pub fn margin_required_js(notional: &str, margin_pct: &str) -> Result<String, JsValue> {
+    crate::margin::margin_required_pct(notional, margin_pct).map_err(|e| JsValue::from_str(&e))
+}

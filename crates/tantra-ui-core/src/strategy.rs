@@ -803,11 +803,25 @@ impl StrategyBridge {
         ]
     }
 
-    /// Lookup a strategy by ID or name.
+    /// Lookup a builtin strategy by ID or name.
     pub fn find_strategy(name: &str) -> Option<StrategyDescriptor> {
         let all = Self::discover_strategies();
         all.into_iter()
             .find(|s| s.id.eq_ignore_ascii_case(name) || s.name.eq_ignore_ascii_case(name))
+    }
+
+    /// Lookup a strategy by ID or name in a caller-provided catalog (e.g.
+    /// builtins merged with filesystem TOML manifests), falling back to
+    /// builtins if not present in `catalog`.
+    pub fn find_strategy_in(
+        name: &str,
+        catalog: &[StrategyDescriptor],
+    ) -> Option<StrategyDescriptor> {
+        catalog
+            .iter()
+            .find(|s| s.id.eq_ignore_ascii_case(name) || s.name.eq_ignore_ascii_case(name))
+            .cloned()
+            .or_else(|| Self::find_strategy(name))
     }
 
     /// Rejects a bar slice too short for strategy evaluation.
@@ -830,9 +844,23 @@ impl StrategyBridge {
         capital: Decimal,
         as_of: DateTime<Utc>,
     ) -> Result<BacktestReport, String> {
-        Self::require_bars(symbol, bars)?;
         let strategy = Self::find_strategy(strategy_name)
             .ok_or_else(|| format!("strategy '{strategy_name}' not found"))?;
+        Self::run_backtest_with_descriptor(&strategy, symbol, bars, params, capital, as_of)
+    }
+
+    /// Run a backtest for an explicit [`StrategyDescriptor`] (builtin or
+    /// manifest-only). Manifest-only strategies fall back to parameterized
+    /// execution using the descriptor's parameter defaults and any overrides.
+    pub fn run_backtest_with_descriptor(
+        strategy: &StrategyDescriptor,
+        symbol: &str,
+        bars: &[MarketBar],
+        params: Option<&BTreeMap<String, Decimal>>,
+        capital: Decimal,
+        as_of: DateTime<Utc>,
+    ) -> Result<BacktestReport, String> {
+        Self::require_bars(symbol, bars)?;
 
         let mut effective_params = BTreeMap::new();
         for p in &strategy.parameters {
@@ -865,9 +893,22 @@ impl StrategyBridge {
         capital: Decimal,
         as_of: DateTime<Utc>,
     ) -> Result<(BacktestReport, Vec<u64>), String> {
-        Self::require_bars(symbol, bars)?;
         let strategy = Self::find_strategy(strategy_name)
             .ok_or_else(|| format!("strategy '{strategy_name}' not found"))?;
+        Self::run_backtest_with_curve_for(&strategy, symbol, bars, params, capital, as_of)
+    }
+
+    /// Run a backtest with normalized equity curve for an explicit
+    /// [`StrategyDescriptor`] (builtin or manifest-only).
+    pub fn run_backtest_with_curve_for(
+        strategy: &StrategyDescriptor,
+        symbol: &str,
+        bars: &[MarketBar],
+        params: Option<&BTreeMap<String, Decimal>>,
+        capital: Decimal,
+        as_of: DateTime<Utc>,
+    ) -> Result<(BacktestReport, Vec<u64>), String> {
+        Self::require_bars(symbol, bars)?;
 
         let mut effective_params = BTreeMap::new();
         for p in &strategy.parameters {
@@ -899,9 +940,22 @@ impl StrategyBridge {
         metric: &str,
         as_of: DateTime<Utc>,
     ) -> Result<OptimizationResult, String> {
-        Self::require_bars(symbol, bars)?;
         let strategy = Self::find_strategy(strategy_name)
             .ok_or_else(|| format!("strategy '{strategy_name}' not found"))?;
+        Self::tune_strategy_for(&strategy, symbol, bars, capital, metric, as_of)
+    }
+
+    /// Tune parameters for an explicit [`StrategyDescriptor`] (builtin or
+    /// manifest-only).
+    pub fn tune_strategy_for(
+        strategy: &StrategyDescriptor,
+        symbol: &str,
+        bars: &[MarketBar],
+        capital: Decimal,
+        metric: &str,
+        as_of: DateTime<Utc>,
+    ) -> Result<OptimizationResult, String> {
+        Self::require_bars(symbol, bars)?;
 
         let mut default_params = BTreeMap::new();
         for p in &strategy.parameters {
@@ -991,7 +1045,7 @@ impl StrategyBridge {
         };
 
         Ok(OptimizationResult {
-            strategy_id: strategy.id,
+            strategy_id: strategy.id.clone(),
             default_params,
             tuned_params: best_params,
             default_sharpe: default_run.sharpe_ratio,
@@ -1014,12 +1068,25 @@ impl StrategyBridge {
         risk_pct: Decimal,
         as_of: DateTime<Utc>,
     ) -> Result<TradeSuggestion, String> {
-        Self::require_bars(symbol, bars)?;
         let strategy = Self::find_strategy(strategy_name)
             .ok_or_else(|| format!("strategy '{strategy_name}' not found"))?;
+        Self::generate_trade_suggestion_for(&strategy, symbol, bars, capital, risk_pct, as_of)
+    }
+
+    /// Synthesize an optimal trade suggestion for an explicit
+    /// [`StrategyDescriptor`] (builtin or manifest-only).
+    pub fn generate_trade_suggestion_for(
+        strategy: &StrategyDescriptor,
+        symbol: &str,
+        bars: &[MarketBar],
+        capital: Decimal,
+        risk_pct: Decimal,
+        as_of: DateTime<Utc>,
+    ) -> Result<TradeSuggestion, String> {
+        Self::require_bars(symbol, bars)?;
 
         let optimization =
-            Self::tune_strategy(strategy_name, symbol, bars, capital, "sharpe", as_of)?;
+            Self::tune_strategy_for(strategy, symbol, bars, capital, "sharpe", as_of)?;
 
         let latest_bar = bars
             .last()
@@ -1129,7 +1196,7 @@ impl StrategyBridge {
         };
 
         Ok(TradeSuggestion {
-            strategy,
+            strategy: strategy.clone(),
             symbol: symbol.to_string(),
             tuned_params: optimization.tuned_params.clone(),
             optimization,
@@ -1208,7 +1275,8 @@ impl StrategyBridge {
             .get("slow_period")
             .or_else(|| params.get("exit_period"))
             .and_then(|d| d.to_usize())
-            .unwrap_or(20);
+            .unwrap_or(20)
+            .max(1);
 
         for i in slow_period..bars.len() {
             let close = bars[i].close;
@@ -1230,15 +1298,35 @@ impl StrategyBridge {
                     bars[i].close > bars[i].open && bars[i - 1].close <= bars[i - 1].open
                 }
                 "sma_crossover" => {
-                    let fast_slice = &bars[i - fast_period..=i];
-                    let slow_slice = &bars[i - slow_period..=i];
+                    let fast_slice = &bars[i - fast_period.min(i)..=i];
+                    let slow_slice = &bars[i - slow_period.min(i)..=i];
                     let fast_ma: Decimal = fast_slice.iter().map(|b| b.close).sum::<Decimal>()
                         / Decimal::from(fast_slice.len());
                     let slow_ma: Decimal = slow_slice.iter().map(|b| b.close).sum::<Decimal>()
                         / Decimal::from(slow_slice.len());
                     fast_ma > slow_ma
                 }
-                _ => true,
+                _ => {
+                    // Manifest-parameterized fallback: if fast/slow periods are
+                    // declared, evaluate moving-average crossover; otherwise
+                    // default to trend-following hold.
+                    if params.contains_key("fast_period")
+                        && params.contains_key("slow_period")
+                        && fast_period > 0
+                        && fast_period <= i
+                        && slow_period <= i
+                    {
+                        let fast_slice = &bars[i - fast_period..=i];
+                        let slow_slice = &bars[i - slow_period..=i];
+                        let fast_ma: Decimal = fast_slice.iter().map(|b| b.close).sum::<Decimal>()
+                            / Decimal::from(fast_slice.len());
+                        let slow_ma: Decimal = slow_slice.iter().map(|b| b.close).sum::<Decimal>()
+                            / Decimal::from(slow_slice.len());
+                        fast_ma > slow_ma
+                    } else {
+                        true
+                    }
+                }
             };
 
             let trigger_exit = !trigger_buy && in_position;

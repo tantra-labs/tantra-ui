@@ -235,6 +235,8 @@ pub fn live_scan(
         as_of: as_of.map(String::from),
         limit: None,
         cursor: None,
+        sort_by: None,
+        sort_dir: None,
     };
     let base = server.trim_end_matches('/');
     let token = crate::runner::resolve_cli_runtime(Some(base)).and_then(|(_, t)| t);

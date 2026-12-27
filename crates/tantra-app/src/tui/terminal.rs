@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use crossterm::cursor::Show;
-use crossterm::event::{Event, EventStream};
+use crossterm::event::{DisableBracketedPaste, EnableBracketedPaste, Event, EventStream};
 use crossterm::execute;
 use crossterm::terminal::{
     EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode,
@@ -50,7 +50,7 @@ pub async fn run_terminal(mut app: TuiApp, conn: AgentConnection) -> Result<(), 
     enable_raw_mode()?;
     let _guard = TerminalGuard;
     let mut stdout = io::stdout();
-    execute!(stdout, EnterAlternateScreen)?;
+    execute!(stdout, EnterAlternateScreen, EnableBracketedPaste)?;
     let backend = CrosstermBackend::new(stdout);
     let mut terminal = Terminal::new(backend)?;
 
@@ -67,11 +67,17 @@ pub async fn run_terminal(mut app: TuiApp, conn: AgentConnection) -> Result<(), 
     .await
 }
 
-/// Best-effort terminal restore: leave raw mode and the alternate screen, show the cursor.
+/// Best-effort terminal restore: leave raw mode and the alternate screen,
+/// disable bracketed paste, and show the cursor.
 /// Idempotent and infallible (errors are ignored), so it is safe from a panic hook or `Drop`.
 pub fn restore_terminal() {
     let _ = disable_raw_mode();
-    let _ = execute!(io::stdout(), LeaveAlternateScreen, Show);
+    let _ = execute!(
+        io::stdout(),
+        DisableBracketedPaste,
+        LeaveAlternateScreen,
+        Show
+    );
 }
 
 /// RAII guard that restores the terminal when dropped.
@@ -280,6 +286,7 @@ async fn run_loop(
 
         approve.store(app.auto_approve, Ordering::Relaxed);
         terminal.draw(|frame| ui::draw(frame, app))?;
+        app.needs_redraw = false;
 
         if app.should_quit {
             break;
@@ -403,6 +410,11 @@ async fn run_loop(
             _ = &mut shutdown => app.should_quit = true,
             ev = keys.next() => match ev {
                 Some(Ok(Event::Key(key))) => app.on_key(key),
+                Some(Ok(Event::Resize(w, h))) => {
+                    app.on_resize(w, h);
+                    let _ = terminal.autoresize();
+                }
+                Some(Ok(Event::Paste(text))) => app.on_paste(&text),
                 Some(Ok(_)) => {}
                 Some(Err(e)) => return Err(e),
                 None => app.should_quit = true,
