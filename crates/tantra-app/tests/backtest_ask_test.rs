@@ -1,5 +1,5 @@
-//! `tantra ask` backtest prompts (gap 0014): explicit symbols run through the runtime, named
-//! universes fail explicitly, nothing is ever fabricated.
+//! `tantra ask` backtest prompts (gap 0014): both explicit symbols and named universes run
+//! through the runtime, nothing is ever fabricated.
 
 use axum::{Json, Router, routing::get, routing::post};
 use serde_json::{Value, json};
@@ -53,16 +53,41 @@ fn stub_server(fail: bool) -> (String, Bodies) {
 }
 
 #[test]
-fn named_universe_prompt_errors_citing_gap_0056() {
+fn named_universe_prompt_runs_via_runtime() {
     let prompt = "backtest a monthly-rebalanced NIFTY 30 portfolio with 5 lakh";
     match handle_backtest_query(prompt, OutputFormat::Text, true, None) {
         Some(Err(CliError::Execution(msg))) => {
-            assert!(msg.contains("0056"), "{msg}");
-            assert!(msg.contains("not available"), "{msg}");
+            assert!(msg.contains("runtime"), "{msg}");
+            assert!(msg.contains("--server"), "{msg}");
             assert!(!msg.contains("Sharpe"));
         }
         other => panic!("expected Some(Err(Execution)), got {other:?}"),
     }
+
+    let (server, bodies) = stub_server(false);
+    match handle_backtest_query(prompt, OutputFormat::Text, true, Some(&server)) {
+        Some(Ok(CommandOutcome::Answer(out))) => {
+            for needle in [
+                "12345.67",
+                "1.2345",
+                "0.0812",
+                "0.1234",
+                "stub-assumption-marker",
+            ] {
+                assert!(out.contains(needle), "missing {needle}: {out}");
+            }
+            assert!(!out.contains("gap 0056"), "unexpected gap 0056: {out}");
+        }
+        other => panic!("expected Answer, got {other:?}"),
+    }
+    let b = bodies.lock().unwrap();
+    let first = b.first().expect("submit body captured");
+    assert_eq!(first["universe"], "nifty200_alpha30");
+    assert_eq!(first["strategy"], "equal_weight_lot_sip");
+    assert_eq!(first["params"]["lots"], 1);
+    assert_eq!(first["params"]["ignore_unaffordable"], true);
+    assert_eq!(first["params"]["sweep_residual"], true);
+    assert!(first["cashflow_schedule"].is_object(), "{first}");
 }
 
 #[test]
@@ -89,10 +114,10 @@ fn explicit_symbols_with_stub_runtime_render_runtime_numbers() {
                 "0.0812",
                 "0.1234",
                 "stub-assumption-marker",
-                "gap 0056",
             ] {
                 assert!(out.contains(needle), "missing {needle}: {out}");
             }
+            assert!(!out.contains("gap 0056"), "unexpected gap 0056: {out}");
         }
         other => panic!("expected Answer, got {other:?}"),
     }

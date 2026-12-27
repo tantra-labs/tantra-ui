@@ -2,11 +2,16 @@
 //!
 //! Enables queries like:
 //! `tantra ask "backtest 10L on Alpha30 stocks ; with 15 day rebalancing"`
-//! is parsed into a `BacktestQuerySpec`; explicit-symbol prompts run via the runtime backtest API,
-//! named universes stay unavailable (docs/gaps/0014).
+//! is parsed into a `BacktestQuerySpec`; both explicit-symbol and named-universe prompts run via
+//! the runtime backtest API.
 
+use chrono::Datelike;
 use rust_decimal::Decimal;
+use std::collections::BTreeMap;
 use std::str::FromStr;
+use tantra_core::{
+    CashFlowSchedule, CashFlowScheduleParts, ContributionCadence, Currency, MAX_INSTALLMENTS, Money,
+};
 use tantra_runtime_api::client::BlockingRuntimeClient;
 use tantra_runtime_api::requests::BacktestRequest;
 use tantra_runtime_api::responses::{BacktestResponse, RunStatus};
@@ -237,18 +242,25 @@ fn render_text(resp: &BacktestResponse) -> String {
         let rendered = serde_json::to_string_pretty(v).unwrap_or_else(|_| format!("{v:?}"));
         out.push_str(&format!("Validation (runtime):\n{rendered}\n"));
     }
-    out.push_str(CADENCE_CAVEAT);
-    out.push('\n');
     out
 }
 
-const CADENCE_CAVEAT: &str = "Note: rebalance cadence from the prompt is not honoured by the runtime (tantra-runtime gap 0056)";
+/// Map a parsed universe name to the runtime's canonical universe identifier.
+fn map_named_universe(u: &str) -> String {
+    match u.trim().to_ascii_uppercase().as_str() {
+        "ALPHA30" | "NIFTY30" | "NIFTY 30" => "nifty200_alpha30".to_string(),
+        "NIFTY50" | "NIFTY 50" => "nifty50".to_string(),
+        "NIFTY100" | "NIFTY 100" => "nifty100".to_string(),
+        "NIFTYMIDCAP150" | "MIDCAP150" => "niftymidcap150".to_string(),
+        _ => u.to_ascii_lowercase().replace(' ', "_"),
+    }
+}
 
 /// Handle a natural-language backtest prompt.
 ///
-/// Returns `None` when the prompt is not a backtest request. Named universes need runtime gap
-/// 0056 and fail explicitly; explicit `SYMBOL.EXCHANGE` lists run through the runtime
-/// `/api/v2/backtests` API at `server`. No metrics are ever fabricated.
+/// Returns `None` when the prompt is not a backtest request. Both named universes and explicit
+/// `SYMBOL.EXCHANGE` lists run through the runtime `/api/v2/backtests` API at `server`. No
+/// metrics are ever fabricated.
 pub fn handle_backtest_query(
     prompt: &str,
     format: OutputFormat,
@@ -268,15 +280,6 @@ pub fn handle_backtest_query_at(
 ) -> Option<Result<CommandOutcome, CliError>> {
     let spec = parse_backtest_query(prompt)?;
     let symbols = explicit_symbols(prompt);
-    if symbols.is_empty() {
-        return Some(Err(CliError::Execution(format!(
-            "named-universe backtests are not available yet: named universes and rebalance cadence \
-             need tantra-runtime gap 0056 (tantra-ui docs/gaps/0014). Parsed request: universe {}, \
-             capital {}, cadence {} day(s). Name explicit instruments (e.g. RELIANCE.NSE,TCS.NSE) \
-             to run through the runtime.",
-            spec.universe, spec.capital_label, spec.rebalance_days
-        ))));
-    }
     let Some(base) = server else {
         return Some(Err(CliError::Execution(
             "a running runtime is required for backtests: start one with `tantra serve` and pass \
@@ -284,13 +287,18 @@ pub fn handle_backtest_query_at(
                 .to_string(),
         )));
     };
-    Some(run_via_runtime(prompt, &spec, &symbols, format, base, now))
+    let universe = if symbols.is_empty() {
+        map_named_universe(&spec.universe)
+    } else {
+        symbols.join(",")
+    };
+    Some(run_via_runtime(prompt, &spec, &universe, format, base, now))
 }
 
 fn run_via_runtime(
     prompt: &str,
     spec: &BacktestQuerySpec,
-    symbols: &[String],
+    universe: &str,
     format: OutputFormat,
     base: &str,
     now: chrono::DateTime<chrono::Utc>,
@@ -300,21 +308,61 @@ fn run_via_runtime(
     let client = BlockingRuntimeClient::new(base, token)
         .map_err(|e| CliError::Execution(format!("failed to build HTTP client: {e}")))?;
     let lower = prompt.to_lowercase();
-    let strategy =
-        if lower.contains("sip") || lower.contains("monthly") || lower.contains("rebalanc") {
-            "sip_rebalancer"
-        } else {
-            "buy_and_hold"
-        };
+    let is_sip = lower.contains("sip") || lower.contains("monthly") || lower.contains("rebalanc");
+    let strategy = if is_sip {
+        "equal_weight_lot_sip"
+    } else {
+        "buy_and_hold"
+    };
     let (start, end) = date_window(now, spec.days);
+    let mut params = BTreeMap::new();
+    let mut cashflow_schedule = None;
+    if is_sip {
+        params.insert("lots".to_string(), serde_json::json!(1));
+        params.insert("ignore_unaffordable".to_string(), serde_json::json!(true));
+        params.insert("sweep_residual".to_string(), serde_json::json!(true));
+        if spec.rebalance_days > 0 && spec.capital > Decimal::ZERO {
+            let start_naive = chrono::NaiveDate::parse_from_str(&start, "%Y-%m-%d")
+                .map_err(|e| CliError::Execution(format!("invalid start date {start}: {e}")))?;
+            let cadence = match spec.rebalance_days {
+                7 => ContributionCadence::Weekly,
+                90 => ContributionCadence::Quarterly,
+                30 => ContributionCadence::MonthlyIstDay {
+                    day: start_naive.day().min(28) as u8,
+                },
+                d => ContributionCadence::EveryNDays {
+                    days: u16::try_from(d).unwrap_or(u16::MAX).max(1),
+                },
+            };
+            let installments = (spec.days / spec.rebalance_days)
+                .max(1)
+                .min(u32::from(MAX_INSTALLMENTS)) as u16;
+            let money = Money::new(spec.capital, Currency::Inr);
+            let schedule = CashFlowSchedule::try_new(CashFlowScheduleParts {
+                initial_capital: money,
+                periodic_amount: Some(money),
+                sizing: None,
+                cadence,
+                installments,
+                start_date_ist: start_naive,
+                max_installments: None,
+                contribution_end_date: None,
+                rebalance_after_sip: false,
+            })
+            .map_err(|e| CliError::Execution(format!("invalid cashflow schedule: {e}")))?;
+            cashflow_schedule = Some(schedule);
+        }
+    }
     let req = BacktestRequest {
         start: Some(start),
         end: Some(end),
         strategy: Some(strategy.to_string()),
-        universe: Some(symbols.join(",")),
-        // Capital comes from the f64-based prompt parser (tantra-ui docs/gaps/0011).
+        universe: Some(universe.to_string()),
+        // Capital comes from the prompt parser (tantra-ui docs/gaps/0011).
         initial_capital: Some(spec.capital),
         seed: Some(PROMPT_BACKTEST_SEED),
+        cashflow_schedule,
+        params,
         ..Default::default()
     };
     let mut resp = client
