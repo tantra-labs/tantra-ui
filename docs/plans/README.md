@@ -11,6 +11,7 @@ Per workspace rule `.agents/rules/gap-tracking.md`:
 |---|-------|--------------|--------|
 | [0002](0002-quantcept-web-ux-reference.md) | UX reference for the `AgentChat` tab, captured from a live product session | `tantra-ui` | Live product UX reference |
 | [0007](0007-agent-desk-ui-wiring-and-winning-trade-flow.md) | Agent Desk UI Wiring & Winning-Trade Flow — 14-persona roster + lenses across CLI/TUI/web, and the risk-gated screen → desk → trade-plan → place → monitor → journal journey | `tantra-cli`, `tantra-tui`, `tantra-ui-app` | Proposed — docs/design/plan only; depends on `tantra-agent` plan 0012 (persona roster) and implemented plan 0003 (result blocks) |
+| [0013](0013-cli-tui-and-wasm-canonical-v2-api-alignment.md) | CLI, TUI, and WASM Canonical `/api/v2` API Alignment (`C1`–`C12` client commands, canonical IDs, `/acp`, 70-indicator + Black-76 WASM parity) | `tantra-ui-{core,wasm}`, `tantra-app` | Proposed (2026-12-30; root plan `0037`) |
 
 ## Implemented Plans
 

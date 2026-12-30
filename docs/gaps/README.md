@@ -8,6 +8,8 @@ Every gap filed in this repo, newest last. See
 | # | Title | Area |
 | :--- | :--- | :--- |
 | [0018](0018-cli-output-contract-and-offline-gate.md) | CLI `--output`/exit-code contract, `--offline` fixture gate, completions, and shared `DisplayBlock`/`CommandSpec` | `tantra-ui-core`, `tantra-app` |
+| [0019](0019-cli-tui-generated-v2-client-orders-margins-and-canonical-ids.md) | Ad-hoc `-EQ` stripping & HTTP calls in `tantra-app`, `tantra ask` off `AcpClient`, and missing CLI/TUI `C1`/`C4`–`C7` broker workflows (plan `0013`, root plan `0037`) | `tantra-app`, `tantra-ui-core` |
+| [0020](0020-wasm-full-indicator-black76-and-provenance-contract.md) | `tantra-ui-wasm` exposes only 8 of ~70 indicators and lacks Black-76 exchange-cutoff Greeks & multi-leg payoff bindings (plan `0013`, root plan `0037`) | `tantra-ui-wasm` |
 
 ## Closed
 
