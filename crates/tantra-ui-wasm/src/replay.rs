@@ -74,5 +74,7 @@ fn tick_volume(tick: &Tick) -> Option<Quantity> {
                 Quantity::try_new(bid_vol + ask_vol).expect("sum of non-negative depth quantities"),
             )
         }
+        // Session statistics carry no incremental traded volume.
+        Tick::Stats { .. } => None,
     }
 }

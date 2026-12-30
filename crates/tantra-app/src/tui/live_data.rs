@@ -393,6 +393,22 @@ impl LiveData {
                 let best_ask = asks.first().map(|a| a.price.value());
                 self.upsert_paper_depth(format!("{instrument}"), best_bid, best_ask);
             }
+            Tick::Stats {
+                instrument,
+                last_price,
+                stats,
+                ..
+            } => {
+                // Stats-only packets update the row only when they carry a last
+                // price; volume is the cumulative session volume when present.
+                if let Some(price) = last_price {
+                    self.upsert_price(
+                        format!("{instrument}"),
+                        price.value(),
+                        stats.volume.map(|v| v.value()),
+                    );
+                }
+            }
         }
     }
 

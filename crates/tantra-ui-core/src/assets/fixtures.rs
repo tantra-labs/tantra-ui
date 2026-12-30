@@ -112,6 +112,7 @@ pub fn tcs_depth_tick() -> Tick {
         last_price: Some(Price::try_new(dec("3400.25")).expect("valid price")),
         exchange_ts: utc(2026, 11, 3, 10, 30),
         receive_ts: utc(2026, 11, 3, 10, 30),
+        stats: None,
     }
 }
 
