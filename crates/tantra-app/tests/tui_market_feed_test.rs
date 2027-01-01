@@ -24,11 +24,13 @@ fn d(s: &str) -> Decimal {
 
 #[test]
 fn path_ids() {
-    assert_eq!(bars_path_id("NSE:NIFTY50-INDEX"), "NIFTY50-INDEX.NSE");
-    assert_eq!(bars_path_id("NSE:RELIANCE-EQ"), "RELIANCE.NSE");
-    assert_eq!(bars_path_id("TCS"), "TCS.NSE");
-    assert_eq!(bars_path_id("RELIANCE.NSE"), "RELIANCE.NSE");
-    assert_eq!(bars_path_id("BSE:SENSEX-INDEX"), "SENSEX-INDEX.BSE");
+    assert_eq!(bars_path_id("NSE:NIFTY50-INDEX"), "NSE:NIFTY50-INDEX");
+    assert_eq!(bars_path_id("NSE:RELIANCE-EQ"), "NSE:RELIANCE");
+    assert_eq!(bars_path_id("TCS"), "NSE:TCS");
+    // legacy SYMBOL.EXCHANGE input converts to canonical
+    assert_eq!(bars_path_id("RELIANCE.NSE"), "NSE:RELIANCE");
+    assert_eq!(bars_path_id("SENSEX-INDEX.BSE"), "BSE:SENSEX-INDEX");
+    assert_eq!(bars_path_id("BSE:SENSEX-INDEX"), "BSE:SENSEX-INDEX");
 }
 
 #[test]

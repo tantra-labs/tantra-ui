@@ -42,23 +42,24 @@ impl PriceFeedError {
     pub const NO_BARS_TEXT: &'static str = "no bars";
 }
 
-/// Map an instrument id to the runtime bars path id (port of
-/// `toRuntimeInstrumentPathId`).
+/// Map an instrument id to the canonical runtime bars path id
+/// `EXCHANGE:SYMBOL` (port of `toRuntimeInstrumentPathId`; tantra-runtime gap
+/// 0079). Legacy `SYMBOL.EXCHANGE` input (split on the last dot) is converted.
 pub fn bars_path_id(instrument: &str) -> String {
     let trimmed = instrument.trim();
     let colon = trimmed.find(':');
-    if colon.is_none() && trimmed.contains('.') {
-        return trimmed.to_string();
-    }
     let (exchange, rest) = match colon {
         Some(c) => (&trimmed[..c], &trimmed[c + 1..]),
-        None => ("NSE", trimmed),
+        None => match trimmed.rsplit_once('.') {
+            Some((sym, ex)) if matches!(ex, "NSE" | "BSE" | "MCX") => (ex, sym),
+            _ => ("NSE", trimmed),
+        },
     };
     let symbol = ["-EQ", "-BE", "-BZ", "-SM"]
         .iter()
         .find_map(|suf| rest.strip_suffix(suf))
         .unwrap_or(rest);
-    format!("{symbol}.{exchange}")
+    format!("{exchange}:{symbol}")
 }
 
 /// Normalise any `ws(s)://` / `http(s)://` / bare URL to `scheme://host[:port]`.

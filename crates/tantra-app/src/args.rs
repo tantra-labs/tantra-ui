@@ -223,7 +223,7 @@ pub struct ScanArgs {
     /// offline fixture universe is used.
     #[arg(long)]
     pub server: Option<String>,
-    /// JSON array of instrument ids for the live path (e.g. '["TCS.NSE","INFY.NSE"]').
+    /// JSON array of instrument ids for the live path (e.g. '["NSE:TCS","NSE:INFY"]').
     /// Defaults to the fixture symbols when absent.
     #[arg(long)]
     pub universe: Option<String>,
