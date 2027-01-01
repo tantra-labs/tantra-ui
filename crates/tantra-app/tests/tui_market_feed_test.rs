@@ -124,7 +124,7 @@ async fn fetches_over_http() {
     let req = server.await.unwrap();
     let line = req.lines().next().unwrap();
     assert!(
-        line.contains("/api/v2/bars/NIFTY50-INDEX.NSE?tf=1d&from=2026-07-01"),
+        line.contains("/api/v2/bars/NSE%3ANIFTY50-INDEX?tf=1d&from=2026-07-01"),
         "{line}"
     );
 }
